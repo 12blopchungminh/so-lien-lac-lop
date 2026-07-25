@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sổ liên lạc lớp</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Pangolin&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --paper:#F7F2E2; --paper-line:#DCCFA9; --paper-line-strong:#CBB98A;
+  --ink:#1F3A5F; --ink-dark:#152B45; --red:#C1443C; --green:#2F4A3D; --green-dark:#20342A;
+  --gold:#D4A24C; --charcoal:#2A2A28; --white:#FFFDF7; --shadow: 0 6px 16px rgba(32,52,42,0.16);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{ background:var(--green-dark); font-family:'Be Vietnam Pro', sans-serif; color:var(--charcoal); min-height:100vh; padding: 28px 16px 60px; }
+button{font-family:inherit;cursor:pointer;}
+input,textarea,select{font-family:'Be Vietnam Pro', sans-serif;}
+
+.notebook{ max-width:1080px; margin:0 auto; display:flex; background:var(--paper); border-radius:10px; box-shadow: 0 20px 50px rgba(0,0,0,0.35); overflow:hidden; min-height:640px; visibility:hidden; height:0; }
+.notebook.ready{ visibility:visible; height:auto; }
+.page-loading{
+  max-width:1080px; margin:0 auto; min-height:640px; border-radius:10px;
+  background: linear-gradient(180deg, var(--green) 0%, var(--green-dark) 100%);
+  color: var(--white); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:16px;
+  font-family:'IBM Plex Mono', monospace; font-size:13px; letter-spacing:0.5px;
+}
+.page-loading.hide{ display:none; }
+.page-loading-spinner{
+  width:36px; height:36px; border:3px solid rgba(255,255,255,0.22); border-top-color:var(--gold);
+  border-radius:50%; animation: pageSpin 0.8s linear infinite;
+}
+@keyframes pageSpin{ to{ transform:rotate(360deg); } }
+.spiral{ width:34px; flex-shrink:0; background-color: var(--green);
+  background-image: radial-gradient(circle 6px at 17px 20px, var(--paper) 99%, transparent 100%), radial-gradient(circle 3.5px at 17px 20px, var(--green-dark) 99%, transparent 100%);
+  background-size: 34px 40px; background-repeat: repeat-y; background-position: 0 6px; }
+.page{ flex:1; min-width:0;
+  background: repeating-linear-gradient(var(--paper) 0px, var(--paper) 31px, var(--paper-line) 32px), linear-gradient(90deg, transparent 0 64px, var(--red) 64px 65px, transparent 65px);
+  background-position: 0 220px, 0 0; }
+
+.cover{ padding: 30px 40px 18px 76px; background: linear-gradient(180deg, var(--green) 0%, var(--green-dark) 100%); color: var(--white); position:relative; }
+.cover::after{ content:""; position:absolute; left:0; right:0; bottom:-14px; height:14px; background: radial-gradient(circle at 50% 0, rgba(0,0,0,0.18), transparent 70%); }
+.cover-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; gap:10px; flex-wrap:wrap; }
+.eyebrow{ font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:2.5px; color: var(--gold); text-transform:uppercase; }
+.icon-btn{ background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); color:var(--white); border-radius:6px; width:30px; height:30px; font-size:14px; display:flex; align-items:center; justify-content:center; transition: background .15s; flex-shrink:0; }
+.icon-btn:hover{ background: rgba(255,255,255,0.24); }
+#className{ font-family:'Pangolin', cursive; font-size: 58px; font-weight:700; margin: 4px 0 14px; line-height:1.15; outline:none; }
+#classTagline{ font-family:'Be Vietnam Pro', sans-serif; font-style:italic; font-size:15px; color:#E7E1CE; margin:0 0 6px; outline:none; }
+[contenteditable="true"]{ border-bottom: 1px dashed var(--gold); }
+
+.header-right{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.lock-status{ display:flex; align-items:center; gap:8px; }
+.countdown-widget{
+  font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--gold);
+  background:rgba(212,162,76,0.14); border:1px solid rgba(212,162,76,0.4);
+  border-radius:20px; padding:6px 12px; white-space:nowrap;
+}
+.countdown-widget strong{ color:var(--white); font-size:13px; }
+.lock-label{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:#E7E1CE; letter-spacing:0.5px; }
+.pin-panel{ display:none; background: var(--paper); border:1px dashed var(--paper-line-strong); border-radius:10px; padding:16px 18px; margin: 0 24px 0 60px; position:relative; top:14px; }
+.pin-panel.open{ display:block; }
+.pin-row{ display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap; }
+.pin-row input{ max-width:180px; }
+.pin-msg{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; margin-top:8px; }
+.pin-msg.err{ color:var(--red); }
+.pin-hint{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:#9B9480; margin-top:6px; }
+
+.tabs{ display:flex; gap:4px; padding: 14px 24px 0 60px; background: var(--paper); overflow-x:auto; flex-wrap:nowrap; }
+.tab{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; letter-spacing:0.4px; background: #EFE7CC; border: 1px solid var(--paper-line-strong); border-bottom:none;
+  color: var(--ink); padding:10px 16px 9px; border-radius: 8px 8px 0 0; white-space:nowrap; transform: translateY(3px); opacity:0.75; transition: all .15s; }
+.tab:hover{ opacity:1; }
+.tab.active{ background: var(--white); border-color: var(--paper-line-strong); transform: translateY(0); opacity:1; color: var(--red); font-weight:600; box-shadow: 0 -2px 6px rgba(0,0,0,0.04); }
+
+main{ border-top: 1px solid var(--paper-line-strong); background: var(--white); padding: 32px 40px 46px 60px; min-height:420px; }
+.panel{ display:none; animation: fadeIn .25s ease; }
+.panel.active{ display:block; }
+@keyframes fadeIn{ from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);} }
+
+h2.section-title{ font-family:'Pangolin', cursive; font-size:34px; color: var(--green); margin: 0; }
+.section-sub{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:#8A8370; letter-spacing:1px; text-transform:uppercase; margin-bottom:20px; }
+.title-row{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.label-edit-btn{ width:24px; height:24px; font-size:12px; background:var(--paper); border:1px solid var(--paper-line-strong); color:var(--red); flex-shrink:0; }
+.label-edit-btn:hover{ background:#EFE7CC; }
+.dup-btn{ font-size:11px; background:var(--paper); border:1px solid var(--paper-line-strong); color:var(--ink); border-radius:6px; padding:6px 12px; display:inline-flex; align-items:center; gap:5px; white-space:nowrap; }
+.dup-btn:hover{ background:#EFE7CC; }
+.dup-btn:disabled{ opacity:0.35; cursor:default; }
+.dup-btn:disabled:hover{ background:var(--paper); }
+h2.section-title[contenteditable="true"]{ border-bottom:1px dashed var(--red); outline:none; }
+
+.stat-row{ display:grid; grid-template-columns: repeat(3,1fr); gap:16px; margin: 18px 0 28px; }
+.stat-row-4{ grid-template-columns:repeat(4,1fr); }
+.stat-card{ background: var(--paper); border:1px solid var(--paper-line-strong); border-radius:10px; padding:16px 18px; position:relative; }
+.stat-card .num{ font-family:'Pangolin', cursive; font-size:40px; color:var(--red); line-height:1; }
+.stat-card .lbl{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:#7C7561; text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+
+.recent-block{ margin-top: 10px; }
+.recent-title{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink); text-transform:uppercase; letter-spacing:1px; border-bottom:1px solid var(--paper-line); padding-bottom:6px; margin-bottom:10px; }
+.empty-note{ font-family:'IBM Plex Mono', monospace; font-size:12.5px; color:#9B9480; padding:14px 0; }
+
+.tab-overview-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:12px; }
+.tab-overview-card{ display:flex; align-items:center; gap:12px; background:var(--paper); border:1px solid var(--paper-line-strong); border-radius:10px; padding:12px 14px; cursor:pointer; transition:.15s; }
+.tab-overview-card:hover{ transform:translateY(-2px); box-shadow:var(--shadow); }
+.tab-overview-icon{ font-size:22px; }
+.tab-overview-name{ font-family:'Pangolin', cursive; font-size:18px; color:var(--ink); line-height:1.1; }
+.tab-overview-count{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:#9B9480; margin-top:2px; }
+
+.btn{ background: var(--ink); color:var(--white); border:none; padding:9px 16px; border-radius:7px; font-size:13.5px; font-weight:600; display:inline-flex; align-items:center; gap:6px; }
+.btn:hover{ background: var(--ink-dark); }
+.btn.secondary{ background:transparent; color:var(--ink); border:1.5px solid var(--ink); }
+.btn.small{ padding:6px 12px; font-size:12.5px; }
+.panel-head{ display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px; margin-bottom: 6px; }
+.back-home-btn{
+  background:none; border:none; color:#9B9480; font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+  padding:0; margin-bottom:14px; display:inline-flex; align-items:center; gap:4px; cursor:pointer;
+}
+.back-home-btn:hover{ color:var(--red); }
+
+.back-to-top-btn{
+  position:fixed; right:24px; bottom:24px; z-index:500;
+  width:46px; height:46px; border-radius:50%; border:none;
+  background:var(--ink); color:var(--white); font-size:20px; font-weight:700;
+  box-shadow:0 6px 16px rgba(0,0,0,0.3);
+  display:none; align-items:center; justify-content:center;
+  transition: background .15s, transform .15s;
+}
+.back-to-top-btn.show{ display:flex; }
+.back-to-top-btn:hover{ background:var(--ink-dark); transform:translateY(-3px); }
+
+.form-card{ display:none; background: var(--paper); border:1px dashed var(--paper-line-strong); border-radius:10px; padding:18px; margin: 16px 0 26px; }
+.form-card.open{ display:block; }
+.form-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+.form-row.full{ grid-template-columns: 1fr; }
+label{ display:block; font-family:'IBM Plex Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; color:#7C7561; margin-bottom:4px; }
+input[type=text], input[type=url], input[type=date], input[type=time], textarea{
+  width:100%; border:1px solid var(--paper-line-strong); border-radius:6px; padding:8px 10px; font-size:13.5px; background:var(--white); color:var(--charcoal); }
+textarea{ resize:vertical; min-height:60px; }
+.form-actions{ display:flex; gap:10px; margin-top:6px; }
+
+.gallery-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px,1fr)); gap:22px 20px; margin-top:8px; }
+.polaroid{ background:var(--white); padding:10px 10px 14px; border:1px solid #E9E3D0; box-shadow: var(--shadow); border-radius:2px; position:relative; }
+.polaroid:nth-child(odd){ transform: rotate(-1.6deg); }
+.polaroid:nth-child(even){ transform: rotate(1.4deg); }
+.polaroid:hover{ transform: rotate(0) scale(1.03); transition:.18s; z-index:2; }
+.polaroid .tape{ position:absolute; top:-9px; left:50%; transform:translateX(-50%) rotate(-2deg); width:56px; height:18px; background: rgba(212,162,76,0.55); border:1px solid rgba(212,162,76,0.7); }
+.frame{ width:100%; aspect-ratio:1/1; background:#EFE9D8; overflow:hidden; display:flex; align-items:center; justify-content:center; border-radius:1px; }
+.frame img{ width:100%; height:100%; object-fit:cover; display:block; }
+.frame iframe{ width:100%; height:100%; border:none; }
+.frame .video-badge{ position:absolute; top:16px; left:16px; background:var(--red); color:var(--white); font-family:'IBM Plex Mono', monospace; font-size:10px; padding:2px 7px; border-radius:4px; }
+.caption{ font-family:'Pangolin', cursive; font-size:19px; color:var(--ink); text-align:center; margin-top:8px; line-height:1.15; }
+.meta-line{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:#A79F87; text-align:center; margin-top:2px; }
+.item-link{ margin-top:5px; text-align:center; }
+.copy-link-btn{
+  font-family:'IBM Plex Mono', monospace; font-size:9px; color:var(--ink); opacity:0.55;
+  word-break:break-all; background:none; border:none; padding:2px; cursor:pointer; text-align:center;
+}
+.copy-link-btn:hover{ opacity:1; }
+.copy-link-btn.copied{ color:var(--green); opacity:1; }
+.card-remove{ position:absolute; top:6px; right:6px; background:var(--white); border:1px solid #E2DAC2; color:var(--red); width:22px; height:22px; border-radius:50%; font-size:12px; line-height:1; opacity:0; transition:.15s; }
+.polaroid:hover .card-remove, .notice-card:hover .card-remove, .member-row:hover .card-remove, .folder-card:hover .card-remove{ opacity:1; }
+
+.notice-card{ position:relative; background:var(--paper); border:1px solid var(--paper-line-strong); border-radius:10px; padding:18px 20px; margin-bottom:16px; }
+.notice-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.notice-title{ font-family:'Pangolin', cursive; font-size:26px; color:var(--ink); margin:0; }
+.notice-body{ font-size:14.5px; line-height:1.55; margin:8px 0 10px; color:var(--charcoal); }
+.notice-details{ display:flex; gap:18px; flex-wrap:wrap; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:#5C5540; }
+.stamp{ position:absolute; top:14px; right:18px; width:64px; height:64px; border-radius:50%; border:3px solid var(--red); color:var(--red); display:flex; align-items:center; justify-content:center; font-family:'Pangolin', cursive; font-weight:700; font-size:17px; transform: rotate(-14deg); opacity:0.85; }
+
+.sections-block{ margin-top:14px; border-top:1px dashed var(--paper-line-strong); padding-top:12px; }
+.sections-block-head{ display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+.sections-block-title{ font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--green); text-transform:uppercase; letter-spacing:0.6px; font-weight:600; }
+.section-list{ list-style:none; margin:0; padding:0; }
+.section-item{ background: var(--white); border:1px solid #EEE6CE; border-radius:8px; padding:9px 12px; margin-bottom:8px; }
+.section-item-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.section-time{
+  font-family:'IBM Plex Mono', monospace; color:var(--white); background:var(--ink);
+  font-size:11.5px; font-weight:600; padding:3px 8px; border-radius:5px; flex-shrink:0;
+}
+.section-item-title{ font-weight:600; font-size:14px; color:var(--ink); flex:1; min-width:100px; }
+.section-item-content{ font-size:13px; color:#5C5540; margin-top:5px; padding-left:2px; line-height:1.5; }
+.section-controls{ display:flex; gap:4px; }
+.section-controls button{ width:22px; height:22px; font-size:11px; background:var(--paper); border:1px solid var(--paper-line-strong); border-radius:5px; color:var(--ink); }
+.section-controls button:disabled{ opacity:0.3; cursor:default; }
+.section-controls button:hover:not(:disabled){ background:#EFE7CC; }
+.section-add-form{ margin: 0 0 14px; padding:14px; }
+
+.folder-grid{ margin-top:14px; }
+.folder-card{ background: var(--paper); border:1px solid var(--paper-line-strong); border-radius: 4px 10px 8px 8px; overflow:hidden; cursor:pointer; box-shadow: var(--shadow); transition: transform .15s; position:relative; }
+.folder-card:hover{ transform: translateY(-3px); }
+.folder-tab{ height:14px; width:48%; background: var(--gold); border-radius: 6px 10px 0 0; margin-left:12px; }
+.folder-cover{ aspect-ratio: 1/1; background:#EFE9D8; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+.folder-cover img{ width:100%; height:100%; object-fit:cover; }
+.folder-cover{ flex-direction:column; gap:4px; }
+.folder-cover .placeholder-icon{ font-size:34px; opacity:0.45; }
+.folder-cover .placeholder-text{ font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:#A79F87; }
+.folder-info{ padding:10px 12px 12px; }
+.folder-name{ font-family:'Pangolin', cursive; font-size:21px; color:var(--ink); line-height:1.1; }
+.folder-count{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:#9B9480; margin-top:3px; }
+.folder-card-desc{ font-family:'Be Vietnam Pro', sans-serif; font-size:11.5px; color:#8A8370; margin-top:3px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.folder-card .card-remove{ z-index:2; }
+.folder-heading-row{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin: 4px 0 18px; }
+.folder-heading-row > div:first-child{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.folder-heading{ font-family:'Pangolin', cursive; font-size:28px; color:var(--green); margin:0; }
+.folder-desc{ font-size:13.5px; color:#5C5540; line-height:1.5; margin: -10px 0 18px; max-width:640px; }
+
+.member-table{ width:100%; border-collapse:collapse; margin-top:10px; }
+.member-table th{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:0.6px; color:#7C7561; text-align:left; padding:8px 10px; border-bottom:2px solid var(--paper-line-strong); }
+.member-row td{ padding:10px 10px; border-bottom:1px solid var(--paper-line); font-size:13.5px; position:relative; }
+.member-row:hover{ background:#FBF8EF; }
+.role-badge{ font-family:'IBM Plex Mono', monospace; font-size:10px; background:var(--green); color:var(--white); padding:2px 8px; border-radius:20px; }
+
+.empty-illustration{ text-align:center; padding:30px 10px; color:#A79F87; font-family:'IBM Plex Mono', monospace; font-size:12.5px; }
+
+.frame img{ cursor: zoom-in; }
+.lightbox-overlay{
+  display:none; position:fixed; inset:0; background:rgba(15,20,17,0.92); z-index:9999;
+  align-items:center; justify-content:center; padding:40px; cursor:zoom-out;
+}
+.lightbox-overlay.open{ display:flex; }
+.lightbox-overlay img{ max-width:92vw; max-height:88vh; object-fit:contain; border-radius:6px; box-shadow:0 10px 40px rgba(0,0,0,0.5); cursor:default; }
+.lightbox-close{
+  position:absolute; top:20px; right:24px; color:var(--white); font-size:22px; cursor:pointer;
+  width:38px; height:38px; display:flex; align-items:center; justify-content:center;
+  background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.25); border-radius:50%;
+}
+.lightbox-close:hover{ background:rgba(255,255,255,0.24); }
+
+.splash-overlay{
+  display:none; position:fixed; inset:0; background:rgba(15,20,17,0.94); z-index:10000;
+  align-items:center; justify-content:center; padding:24px;
+}
+.splash-overlay.open{ display:flex; }
+.splash-frame{ position:relative; max-width:640px; width:100%; margin-top:40px; }
+.splash-logo-badge{
+  position:absolute; top:-40px; left:50%; transform:translateX(-50%);
+  width:78px; height:78px; border-radius:50%; object-fit:cover;
+  border:4px solid var(--paper); box-shadow:0 6px 18px rgba(0,0,0,0.45); z-index:3; background:var(--white);
+}
+.splash-box{
+  position:relative; width:100%; background:var(--paper);
+  border-radius:38px; overflow:hidden;
+  box-shadow: 0 22px 60px rgba(0,0,0,0.5), 0 0 0 9px var(--green-dark), 0 0 0 11px rgba(212,162,76,0.5);
+  animation: splashIn .3s ease;
+}
+@keyframes splashIn{ from{ opacity:0; transform:scale(0.94); } to{ opacity:1; transform:scale(1); } }
+.splash-media{ width:100%; max-height:70vh; aspect-ratio:16/10; background:#15201A; display:flex; align-items:center; justify-content:center; overflow:hidden; margin-top:14px; }
+.splash-media img{ width:100%; height:100%; object-fit:contain; background:#15201A; }
+.splash-media iframe{ width:100%; height:100%; border:none; }
+.splash-caption{ padding:16px 20px 8px; font-family:'Pangolin', cursive; font-size:22px; color:var(--ink); text-align:center; }
+.splash-close{
+  position:static; display:block; width:100%; z-index:2; background:var(--ink); color:var(--white);
+  border:none; border-radius:0 0 30px 30px; padding:14px; font-size:14px; font-weight:600; letter-spacing:0.4px;
+}
+.splash-close:hover{ background:var(--ink-dark); }
+#splashForm textarea{ min-height:auto; }
+label input[type=checkbox]{ width:auto !important; }
+
+.setup-banner{
+  display:none; max-width:1080px; margin:0 auto 16px; background:#5C2E1F; color:#FFE7D6;
+  border:1px solid #8A4A32; border-radius:10px; padding:14px 18px; font-size:13.5px; line-height:1.5;
+  font-family:'Be Vietnam Pro', sans-serif;
+}
+.setup-banner.show{ display:block; }
+
+.zalo-escape-banner{
+  display:none; position:sticky; top:0; z-index:20000;
+  background: linear-gradient(90deg, #0068FF, #0052CC); color:var(--white);
+  padding:10px 16px; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;
+  font-family:'Be Vietnam Pro', sans-serif; font-size:13px; text-align:center;
+  box-shadow:0 2px 10px rgba(0,0,0,0.25);
+}
+.zalo-escape-banner.show{ display:flex; }
+.zalo-escape-btn{
+  background:var(--white); color:#0052CC; border:none; border-radius:20px;
+  padding:8px 16px; font-size:12.5px; font-weight:700; white-space:nowrap;
+}
+.zalo-escape-btn:hover{ background:#EFE7CC; }
+.setup-help{ margin-top:10px; padding-top:10px; border-top:1px dashed #8A4A32; }
+.setup-help > div{ margin-bottom:6px; }
+.setup-form-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.setup-form-row input{ flex:1; min-width:220px; }
+#setupResult{ margin-top:10px; font-family:'IBM Plex Mono', monospace; font-size:12.5px; line-height:1.6; }
+#setupResult code{ background:rgba(255,255,255,0.15); padding:2px 6px; border-radius:4px; }
+
+body.locked .edit-control{ display:none !important; }
+
+.mobile-tab-picker{ display:none; }
+
+@media (max-width: 640px){
+  .spiral{ width:18px; background-size:18px 34px; }
+  .cover, .tabs, main{ padding-left:34px; }
+  .pin-panel{ margin-left:34px; }
+  #className{ font-size:40px; }
+  .stat-row{ grid-template-columns:1fr; }
+  .form-row{ grid-template-columns:1fr; }
+  .page{ background-position: 0 220px, 0 0; }
+  .cover-top{ align-items:flex-start; }
+  .header-right{ flex-direction:column; align-items:flex-end; gap:6px; }
+  .countdown-widget{ font-size:10.5px; padding:5px 9px; }
+  .countdown-widget strong{ font-size:11px; }
+  .tabs{ display:none; }
+  .mobile-tab-picker{
+    display:block; margin: 14px 24px 10px 34px;
+  }
+  .mobile-tab-picker-label{
+    display:block; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--red);
+    letter-spacing:0.5px; margin-bottom:6px; font-weight:600;
+  }
+  .mobile-tab-select-wrap{
+    position:relative;
+    background: var(--ink); border-radius:10px;
+    box-shadow: 0 3px 0 var(--ink-dark);
+  }
+  .mobile-tab-select-wrap::after{
+    content:"▾"; position:absolute; right:14px; top:50%; transform:translateY(-50%);
+    color:var(--white); font-size:16px; pointer-events:none;
+  }
+  .mobile-tab-select{
+    display:block; width:100%;
+    padding:13px 40px 13px 14px; border-radius:10px; border:none;
+    background:transparent; color:var(--white); font-family:'IBM Plex Mono', monospace; font-size:14px; font-weight:600;
+    -webkit-appearance:none; appearance:none;
+  }
+  .mobile-tab-select option{ color:var(--charcoal); background:var(--white); font-weight:500; }
+}
+</style>
+</head>
+<body>
+
+<div class="setup-banner" id="setupBanner">
+  ⚠️ Trang chưa được cấu hình lưu trữ — dữ liệu sẽ <strong>không lưu lại</strong> sau khi tải lại trang.
+  <div class="setup-help">
+    <div>1. Vào <strong>jsonbin.io</strong> → đăng nhập bằng Google/GitHub → vào trang <strong>"API Keys"</strong> → copy chuỗi <strong>X-Master-Key</strong>.</div>
+    <div>2. Dán vào ô dưới rồi bấm "Tạo Bin mới" — trang sẽ tự tạo kho lưu trữ giúp bạn, không cần tự bấm "Create Bin" trên jsonbin.io nữa.</div>
+    <div class="setup-form-row">
+      <input type="text" id="setupApiKey" placeholder="Dán X-Master-Key vào đây">
+      <button class="btn small" id="setupCreateBinBtn">Tạo Bin mới</button>
+    </div>
+    <div id="setupResult"></div>
+  </div>
+</div>
+
+<div class="zalo-escape-banner" id="zaloEscapeBanner">
+  <div class="zalo-escape-text">
+    ⚠️ Bạn đang xem qua Zalo — có thể chưa thấy bản mới nhất.
+  </div>
+  <button class="zalo-escape-btn" id="zaloEscapeBtn">Mở bằng trình duyệt →</button>
+</div>
+
+<div class="page-loading" id="pageLoading">
+  <div class="page-loading-spinner"></div>
+  <div>Đang tải dữ liệu lớp...</div>
+</div>
+
+<div class="notebook" id="notebookRoot">
+  <div class="spiral" aria-hidden="true"></div>
+  <div class="page">
+
+    <header class="cover">
+      <div class="cover-top">
+        <span class="eyebrow">Sổ liên lạc lớp · lưu lại &amp; nhắc nhau</span>
+        <div class="header-right">
+          <div class="countdown-widget" id="countdownWidget"></div>
+          <div class="lock-status">
+            <button class="icon-btn edit-control" id="editTitleBtn" title="Sửa tên lớp">✎</button>
+            <button class="icon-btn" id="lockBtn" title="Mở khóa chỉnh sửa">🔒</button>
+          </div>
+        </div>
+      </div>
+      <h1 id="className" contenteditable="false">Lớp của chúng ta</h1>
+      <p id="classTagline" contenteditable="false">Nơi lưu ảnh, video và thông báo họp lớp — click bút chì ở góc để đổi tên lớp cho đúng nhé.</p>
+    </header>
+
+    <div class="pin-panel" id="pinPanel">
+      <div class="pin-row">
+        <div>
+          <label id="pinFormLabel">Nhập mã khóa để chỉnh sửa</label>
+          <input type="password" id="pinInput" placeholder="Mã khóa" inputmode="numeric">
+        </div>
+        <button class="btn small" id="pinSubmit">Xác nhận</button>
+        <button class="btn secondary small" id="pinCancel">Hủy</button>
+      </div>
+      <div class="pin-msg" id="pinMsg"></div>
+      <div class="pin-hint" id="pinHint"></div>
+    </div>
+
+    <nav class="tabs" id="tabsNav">
+      <button class="tab active" data-tab="home">🏠 <span id="tabTextHome">Trang chủ</span></button>
+      <span id="dynamicTabsSlot"></span>
+    </nav>
+    <div class="mobile-tab-picker">
+      <span class="mobile-tab-picker-label">📂 Chạm để chuyển mục:</span>
+      <div class="mobile-tab-select-wrap">
+        <select class="mobile-tab-select" id="mobileTabSelect"></select>
+      </div>
+    </div>
+
+    <main>
+      <!-- HOME (tab duy nhất không thể nhân bản) -->
+      <section id="home" class="panel active" data-panel-id="home">
+        <div class="title-row"><h2 class="section-title" id="titleHome">Trang chủ</h2><button class="icon-btn label-edit-btn edit-control" id="editHomeLabelBtn" title="Sửa tên mục">✦</button></div>
+        <div class="section-sub">Tổng quan lớp</div>
+
+        <div class="stat-row stat-row-4">
+          <div class="stat-card"><div class="num" id="statPhotos">0</div><div class="lbl">Ảnh</div></div>
+          <div class="stat-card"><div class="num" id="statVideos">0</div><div class="lbl">Video</div></div>
+          <div class="stat-card"><div class="num" id="statMembers">0</div><div class="lbl">Thành viên</div></div>
+          <div class="stat-card"><div class="num" id="statNotices">0</div><div class="lbl">Thông báo</div></div>
+        </div>
+
+        <div class="recent-block">
+          <div class="recent-title">Các mục trong lớp</div>
+          <div class="tab-overview-grid" id="homeTabOverview"></div>
+        </div>
+
+        <div class="recent-block" style="margin-top:26px;">
+          <div class="recent-title">Thông báo gần nhất</div>
+          <div id="homeNotices"></div>
+        </div>
+
+        <div class="recent-block" style="margin-top:26px;">
+          <div class="recent-title">Ảnh &amp; video mới</div>
+          <div class="gallery-grid" id="homeGallery"></div>
+        </div>
+
+        <div class="recent-block" style="margin-top:26px;">
+          <div class="recent-title" style="display:flex; align-items:center; gap:8px;">
+            Banner chào mừng khi có người vào web
+            <button class="icon-btn label-edit-btn edit-control" id="toggleSplashForm" title="Cấu hình banner">✦</button>
+          </div>
+          <div class="form-card" id="splashForm">
+            <div class="form-row full">
+              <div><label><input type="checkbox" id="splashEnabledInput"> Bật banner này khi có người mở trang</label></div>
+            </div>
+            <div class="form-row full">
+              <div><label>Link ảnh, hoặc link video YouTube</label><input type="url" id="splashUrlInput" placeholder="https://..."></div>
+            </div>
+            <div class="form-row full">
+              <div><label>Chú thích (không bắt buộc)</label><input type="text" id="splashCaptionInput" placeholder="Chào mừng đến với lớp mình!"></div>
+            </div>
+            <div class="form-actions">
+              <button class="btn small" id="splashSaveBtn">Lưu</button>
+              <button class="btn secondary small" id="splashCancelBtn">Hủy</button>
+            </div>
+          </div>
+          <div class="empty-note" id="splashStatusNote"></div>
+        </div>
+      </section>
+
+      <!-- các tab khác (Họp lớp / Ảnh / Video / Danh sách lớp...) đều được sinh động, có thể nhân bản/xóa -->
+      <div id="dynamicPanels"></div>
+    </main>
+  </div>
+</div>
+
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <span class="lightbox-close" id="lightboxClose" title="Đóng">✕</span>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<div class="splash-overlay" id="splashOverlay">
+  <div class="splash-frame">
+    <img class="splash-logo-badge" src="data:image/jpeg;base64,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" alt="Logo trường">
+    <div class="splash-box">
+      <div class="splash-media" id="splashMedia"></div>
+      <div class="splash-caption" id="splashCaptionDisplay"></div>
+      <button class="splash-close" id="splashClose" title="Đóng">✕ Vào trang</button>
+    </div>
+  </div>
+</div>
+
+<button class="back-to-top-btn" id="backToTopBtn" title="Lên đầu trang">↑</button>
+
+<script>
+/* =====================================================================
+   CẤU HÌNH LƯU TRỮ — BẮT BUỘC ĐIỀN TRƯỚC KHI ĐƯA LÊN HOSTING RIÊNG
+   1. Vào https://jsonbin.io → Sign up (miễn phí)
+   2. Bấm "Create Bin" → nội dung ban đầu gõ:  {}
+   3. Vào phần API Keys → copy "X-Master-Key"
+   4. Sau khi tạo bin, copy "Bin ID" (nằm trên URL của bin hoặc trang quản lý)
+   5. Dán 2 giá trị đó vào 2 dòng bên dưới, thay cho chữ PASTE_...
+   ===================================================================== */
+const JSONBIN_BIN_ID = '6a619ad4da38895dfe827c76';
+const JSONBIN_API_KEY = '$2a$10$1LkJrhAZ4F7aYULVBWshceZHb779Sgkp5D9n1K93WZ9bGwv16Vvfa';
+const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`;
+const STORAGE_NOT_CONFIGURED = JSONBIN_BIN_ID.indexOf('PASTE_') === 0;
+
+let remoteState = {};
+
+async function remoteLoadAll(){
+  if(STORAGE_NOT_CONFIGURED) return;
+  try{
+    const res = await fetch(JSONBIN_URL + '/latest?t=' + Date.now(), {
+      cache: 'no-store',
+      headers: { 'X-Master-Key': JSONBIN_API_KEY, 'Cache-Control': 'no-cache' }
+    });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    remoteState = data.record && typeof data.record === 'object' ? data.record : {};
+  }catch(e){
+    console.error('Không tải được dữ liệu từ máy chủ lưu trữ', e);
+    remoteState = {};
+  }
+}
+let saveInFlight = null;
+async function remoteSaveAll(){
+  if(STORAGE_NOT_CONFIGURED) return;
+  while(saveInFlight){ await saveInFlight; }
+  const thisSave = (async ()=>{
+    try{
+      await fetch(JSONBIN_URL, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Key': JSONBIN_API_KEY },
+        body: JSON.stringify(remoteState)
+      });
+    }catch(e){ console.error('Lỗi lưu dữ liệu', e); }
+  })();
+  saveInFlight = thisSave;
+  await thisSave;
+  if(saveInFlight === thisSave) saveInFlight = null;
+}
+
+async function loadList(key){ return Array.isArray(remoteState[key]) ? remoteState[key] : []; }
+async function saveList(key, arr){ remoteState[key] = arr; await remoteSaveAll(); }
+async function loadInfo(){ return remoteState['class-info'] || null; }
+async function saveInfo(obj){ remoteState['class-info'] = obj; await remoteSaveAll(); }
+async function loadPin(){ return remoteState['admin-pin'] || null; }
+async function savePin(pin){ remoteState['admin-pin'] = pin; await remoteSaveAll(); }
+async function loadHomeLabel(){ return remoteState['home-label'] || 'Trang chủ'; }
+async function saveHomeLabel(v){ remoteState['home-label'] = v; await remoteSaveAll(); }
+async function loadSplash(){ return remoteState['splash'] || { enabled:false, url:'', caption:'' }; }
+async function saveSplash(obj){ remoteState['splash'] = obj; await remoteSaveAll(); }
+
+document.getElementById('setupCreateBinBtn').addEventListener('click', async ()=>{
+  const key = document.getElementById('setupApiKey').value.trim();
+  const resultEl = document.getElementById('setupResult');
+  if(!key){ resultEl.textContent = 'Vui lòng dán X-Master-Key trước.'; return; }
+  resultEl.textContent = 'Đang tạo Bin, vui lòng chờ...';
+  try{
+    const res = await fetch('https://api.jsonbin.io/v3/b', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Key': key, 'X-Bin-Name': 'lop-cua-toi-data' },
+      body: JSON.stringify({ initialized: true })
+    });
+    let data = null;
+    try{ data = await res.json(); }catch(parseErr){ /* phản hồi không phải JSON */ }
+    if(!res.ok){
+      const serverMsg = data && data.message ? data.message : ('HTTP ' + res.status);
+      throw new Error(serverMsg);
+    }
+    const binId = data && data.metadata && data.metadata.id;
+    if(!binId) throw new Error('Không nhận được Bin ID từ máy chủ, thử lại sau.');
+    resultEl.innerHTML = `✅ Đã tạo Bin thành công!<br>
+      Bin ID: <code>${escapeHtml(binId)}</code><br>
+      X-Master-Key: <code>${escapeHtml(key)}</code><br><br>
+      Mở file mã nguồn bằng Notepad/VS Code, tìm 2 dòng đầu phần &lt;script&gt;, dán 2 giá trị trên vào đúng vị trí <code>JSONBIN_BIN_ID</code> và <code>JSONBIN_API_KEY</code>, lưu file rồi tải lại trang.`;
+  }catch(e){
+    resultEl.textContent = 'Lỗi: ' + e.message;
+  }
+});
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function youtubeId(url){ const m = (url||'').match(/(?:youtu\.be\/|youtube\.com.*(?:\?|&)v=|youtube\.com\/embed\/)([A-Za-z0-9_-]{6,})/); return m ? m[1] : null; }
+function youtubeThumb(url){ const yid = youtubeId(url); return yid ? `https://img.youtube.com/vi/${yid}/hqdefault.jpg` : null; }
+function fmtDate(d){ if(!d) return ''; const p=d.split('-'); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : d; }
+function iconFor(type){
+  if(type==='videos') return '🎬';
+  if(type==='members') return '👥';
+  if(type==='notice') return '🔔';
+  if(type==='payment') return '💰';
+  if(type==='expense') return '🧾';
+  return '📷';
+}
+function subtitleFor(type){
+  if(type==='notice') return 'Thông báo & lịch hẹn';
+  if(type==='members') return 'Thành viên';
+  if(type==='videos') return 'Kỷ niệm dạng video — chia theo folder';
+  if(type==='payment') return 'Danh sách đóng tiền họp lớp';
+  if(type==='expense') return 'Hình ảnh chi phí — sắp xếp theo thứ tự';
+  return 'Kỷ niệm bằng hình — chia theo folder';
+}
+
+let gallery = [], folders = [], notices = [], members = [], payments = [], expenseItems = [], customTabs = [];
+let adminPin = null, isUnlocked = false;
+let homeLabel = 'Trang chủ';
+let splashConfig = { enabled:false, url:'', caption:'' };
+let currentFolderByTab = {};
+const UNSORTED_ID = '__unsorted__';
+
+// ---------- lock ----------
+function applyLockState(){
+  document.body.classList.toggle('locked', !isUnlocked);
+  document.getElementById('lockBtn').textContent = isUnlocked ? '🔓' : '🔒';
+  document.getElementById('lockBtn').title = isUnlocked ? 'Khóa lại' : 'Mở khóa chỉnh sửa';
+}
+const pinPanel = document.getElementById('pinPanel');
+const pinInput = document.getElementById('pinInput');
+const pinMsg = document.getElementById('pinMsg');
+const pinHint = document.getElementById('pinHint');
+const pinFormLabel = document.getElementById('pinFormLabel');
+document.getElementById('lockBtn').addEventListener('click', ()=>{
+  if(isUnlocked){ isUnlocked=false; applyLockState(); pinPanel.classList.remove('open'); return; }
+  pinMsg.textContent=''; pinInput.value='';
+  if(!adminPin){ pinFormLabel.textContent='Lớp chưa có mã khóa — đặt mã mới:'; pinHint.textContent='Nhớ mã này và chia sẻ cho các bạn tin cậy trong lớp nhé.'; }
+  else{ pinFormLabel.textContent='Nhập mã khóa để chỉnh sửa'; pinHint.textContent=''; }
+  pinPanel.classList.add('open'); pinInput.focus();
+});
+document.getElementById('pinCancel').addEventListener('click', ()=> pinPanel.classList.remove('open'));
+async function submitPin(){
+  const val = pinInput.value.trim();
+  if(!val){ pinMsg.textContent='Vui lòng nhập mã.'; pinMsg.className='pin-msg err'; return; }
+  if(!adminPin){ adminPin=val; await savePin(adminPin); isUnlocked=true; applyLockState(); pinPanel.classList.remove('open'); return; }
+  if(val===adminPin){ isUnlocked=true; applyLockState(); pinPanel.classList.remove('open'); }
+  else{ pinMsg.textContent='Mã khóa không đúng.'; pinMsg.className='pin-msg err'; }
+}
+document.getElementById('pinSubmit').addEventListener('click', submitPin);
+pinInput.addEventListener('keydown', e=>{ if(e.key==='Enter') submitPin(); });
+
+// ---------- editable class title ----------
+const classNameEl = document.getElementById('className');
+const taglineEl = document.getElementById('classTagline');
+document.getElementById('editTitleBtn').addEventListener('click', async ()=>{
+  const editing = classNameEl.getAttribute('contenteditable')==='true';
+  if(editing){
+    classNameEl.setAttribute('contenteditable','false'); taglineEl.setAttribute('contenteditable','false');
+    await saveInfo({ name: classNameEl.innerText.trim(), tagline: taglineEl.innerText.trim() });
+  }else{ classNameEl.setAttribute('contenteditable','true'); taglineEl.setAttribute('contenteditable','true'); classNameEl.focus(); }
+});
+
+// ---------- home label (only fixed tab) ----------
+document.getElementById('editHomeLabelBtn').addEventListener('click', async ()=>{
+  const titleEl = document.getElementById('titleHome');
+  const editing = titleEl.getAttribute('contenteditable')==='true';
+  if(editing){
+    titleEl.setAttribute('contenteditable','false');
+    homeLabel = titleEl.innerText.trim() || 'Trang chủ';
+    titleEl.textContent = homeLabel;
+    document.getElementById('tabTextHome').textContent = homeLabel;
+    await saveHomeLabel(homeLabel);
+    renderMobileTabSelect();
+    document.querySelectorAll('[id^="backHomeLabel-"]').forEach(el => el.textContent = homeLabel);
+  }else{ titleEl.setAttribute('contenteditable','true'); titleEl.focus(); document.getSelection().selectAllChildren(titleEl); }
+});
+
+// ---------- lightbox (phóng to ảnh) — dùng ủy quyền sự kiện, không cần gắn lại sau mỗi lần render ----------
+const lightboxOverlay = document.getElementById('lightboxOverlay');
+const lightboxImg = document.getElementById('lightboxImg');
+document.addEventListener('click', (e)=>{
+  const img = e.target.closest('.frame img');
+  if(img){
+    lightboxImg.src = img.src;
+    lightboxOverlay.classList.add('open');
+  }
+});
+document.getElementById('lightboxClose').addEventListener('click', ()=> lightboxOverlay.classList.remove('open'));
+lightboxOverlay.addEventListener('click', (e)=>{ if(e.target === lightboxOverlay) lightboxOverlay.classList.remove('open'); });
+
+document.addEventListener('click', (e)=>{
+  const copyBtn = e.target.closest('.copy-link-btn');
+  if(!copyBtn) return;
+  const url = copyBtn.dataset.copyUrl;
+  const originalText = copyBtn.textContent;
+  const markCopied = ()=>{
+    copyBtn.textContent = '✅ Đã copy link!';
+    copyBtn.classList.add('copied');
+    setTimeout(()=>{ copyBtn.textContent = originalText; copyBtn.classList.remove('copied'); }, 1500);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(markCopied).catch(()=>{
+      const ta = document.createElement('textarea');
+      ta.value = url; document.body.appendChild(ta); ta.select();
+      try{ document.execCommand('copy'); markCopied(); }catch(err){}
+      document.body.removeChild(ta);
+    });
+  }else{
+    const ta = document.createElement('textarea');
+    ta.value = url; document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); markCopied(); }catch(err){}
+    document.body.removeChild(ta);
+  }
+});
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape') lightboxOverlay.classList.remove('open'); });
+
+// ---------- splash banner (giao diện thu nhỏ khi mới vào web) ----------
+const splashOverlay = document.getElementById('splashOverlay');
+function showSplash(){
+  const media = document.getElementById('splashMedia');
+  const yid = youtubeId(splashConfig.url);
+  media.innerHTML = yid
+    ? `<iframe src="https://www.youtube.com/embed/${yid}?autoplay=1&mute=1" allow="autoplay" allowfullscreen></iframe>`
+    : `<img src="${escapeHtml(splashConfig.url)}" alt="">`;
+  document.getElementById('splashCaptionDisplay').textContent = splashConfig.caption || '';
+  document.getElementById('splashCaptionDisplay').style.display = splashConfig.caption ? 'block' : 'none';
+  splashOverlay.classList.add('open');
+}
+document.getElementById('splashClose').addEventListener('click', ()=> splashOverlay.classList.remove('open'));
+
+function refreshSplashStatusNote(){
+  const note = document.getElementById('splashStatusNote');
+  if(!splashConfig.url){ note.textContent = 'Chưa cấu hình — bấm ✦ ở trên để thêm ảnh/video chào mừng.'; return; }
+  note.textContent = splashConfig.enabled ? 'Đang BẬT — banner sẽ hiện mỗi khi có người mở trang.' : 'Đang TẮT — đã cấu hình nhưng chưa bật hiển thị.';
+}
+document.getElementById('toggleSplashForm').addEventListener('click', ()=>{
+  const form = document.getElementById('splashForm');
+  document.getElementById('splashEnabledInput').checked = !!splashConfig.enabled;
+  document.getElementById('splashUrlInput').value = splashConfig.url || '';
+  document.getElementById('splashCaptionInput').value = splashConfig.caption || '';
+  if (form.style.display === "block") {
+    form.style.display = "none";
+} else {
+    form.style.display = "block";
+}
+});
+document.getElementById('splashCancelBtn').addEventListener('click', ()=>{
+  document.getElementById('splashForm').classList.remove('open');
+});
+document.getElementById('splashSaveBtn').addEventListener('click', async ()=>{
+  splashConfig = {
+    enabled: document.getElementById('splashEnabledInput').checked,
+    url: document.getElementById('splashUrlInput').value.trim(),
+    caption: document.getElementById('splashCaptionInput').value.trim()
+  };
+  await saveSplash(splashConfig);
+  document.getElementById('splashForm').classList.remove('open');
+  refreshSplashStatusNote();
+});
+
+// ---------- tab switching (delegated — works for dynamic tabs too, and mobile dropdown) ----------
+let activeTabId = 'home';
+function switchTab(id){
+  activeTabId = id;
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active', b.dataset.tab === id));
+  document.querySelectorAll('[data-panel-id]').forEach(p=>p.classList.toggle('active', p.dataset.panelId === id));
+  const sel = document.getElementById('mobileTabSelect');
+  if(sel && sel.value !== id) sel.value = id;
+}
+document.getElementById('tabsNav').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.tab');
+  if(!btn) return;
+  switchTab(btn.dataset.tab);
+});
+document.getElementById('mobileTabSelect').addEventListener('change', (e)=>{
+  switchTab(e.target.value);
+});
+document.getElementById('dynamicPanels').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.back-home-btn');
+  if(!btn) return;
+  switchTab('home');
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+
+// ---------- nút lên đầu trang ----------
+const backToTopBtn = document.getElementById('backToTopBtn');
+window.addEventListener('scroll', ()=>{
+  backToTopBtn.classList.toggle('show', window.scrollY > 400);
+});
+backToTopBtn.addEventListener('click', ()=>{
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+function renderMobileTabSelect(){
+  const sel = document.getElementById('mobileTabSelect');
+  const options = [`<option value="home">🏠 ${escapeHtml(homeLabel)}</option>`]
+    .concat(customTabs.map(t=>`<option value="${t.id}">${iconFor(t.type)} ${escapeHtml(t.label)}</option>`));
+  sel.innerHTML = options.join('');
+  sel.value = activeTabId;
+}
+
+// ================= CUSTOM TABS (mọi mục ngoại trừ Trang chủ — nhân bản/xóa được) =================
+function defaultCustomTabs(){
+  return [
+    { id:'notice', type:'notice', label:'Họp lớp' },
+    { id:'photos', type:'photos', label:'Ảnh' },
+    { id:'videos', type:'videos', label:'Video' },
+    { id:'members', type:'members', label:'Danh sách lớp' },
+    { id:'payment', type:'payment', label:'Đóng tiền họp lớp' },
+    { id:'expense', type:'expense', label:'Chi phí' }
+  ];
+}
+
+function tabLabelBlock(t, extraActionHtml){
+  const canDelete = customTabs.length > 1;
+  const idx = customTabs.findIndex(x=>x.id===t.id);
+  const isFirst = idx <= 0, isLast = idx >= customTabs.length - 1;
+  return `
+  <button class="back-home-btn" data-tab="home" title="Về trang chủ">← <span id="backHomeLabel-${t.id}">${escapeHtml(homeLabel)}</span></button>
+  <div class="panel-head">
+    <div>
+      <div class="title-row">
+        <h2 class="section-title tab-title" data-tab-id="${t.id}">${escapeHtml(t.label)}</h2>
+        <button class="icon-btn label-edit-btn edit-control tab-rename-btn" data-tab-id="${t.id}" title="Sửa tên mục">✦</button>
+      </div>
+      <div class="section-sub">${subtitleFor(t.type)}</div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      ${extraActionHtml || ''}
+      <button class="dup-btn edit-control tab-move-btn" data-tab-id="${t.id}" data-dir="left" title="Chuyển tab sang trái" ${isFirst?'disabled':''}>←</button>
+      <button class="dup-btn edit-control tab-move-btn" data-tab-id="${t.id}" data-dir="right" title="Chuyển tab sang phải" ${isLast?'disabled':''}>→</button>
+      <button class="dup-btn edit-control tab-dup-btn" data-tab-id="${t.id}" title="Tạo thêm một tab giống mục này">⎘ Nhân bản</button>
+      <button class="dup-btn edit-control tab-delete-btn" data-tab-id="${t.id}" title="Xóa tab này" ${canDelete?'':'disabled'} style="color:var(--red);">🗑 Xóa tab</button>
+    </div>
+  </div>`;
+}
+
+function renderTabsNavAndPanels(){
+  const slot = document.getElementById('dynamicTabsSlot');
+  slot.innerHTML = customTabs.map(t =>
+    `<button class="tab" data-tab="${t.id}">${iconFor(t.type)} <span>${escapeHtml(t.label)}</span></button>`
+  ).join('');
+
+  const panelsRoot = document.getElementById('dynamicPanels');
+  panelsRoot.innerHTML = customTabs.map(t =>
+    t.type === 'members' ? membersPanelHtml(t)
+    : t.type === 'notice' ? noticePanelHtml(t)
+    : t.type === 'payment' ? paymentPanelHtml(t)
+    : t.type === 'expense' ? expensePanelHtml(t)
+    : galleryPanelHtml(t)
+  ).join('');
+
+  const activeId = (activeTabId === 'home' || customTabs.some(t=>t.id===activeTabId)) ? activeTabId : 'home';
+  activeTabId = activeId;
+  document.querySelectorAll('.tab').forEach(b=> b.classList.toggle('active', b.dataset.tab === activeId));
+  document.querySelectorAll('[data-panel-id]').forEach(p=> p.classList.toggle('active', p.dataset.panelId === activeId));
+  renderMobileTabSelect();
+
+  wireDynamicPanelEvents();
+}
+
+// ---- gallery-type panel (Ảnh / Video) ----
+function galleryPanelHtml(t){
+  const curFolder = currentFolderByTab[t.id] ?? null;
+  const itemLabel = t.type === 'videos' ? 'video' : 'ảnh';
+  const addLabel = t.type === 'videos' ? '+ Thêm video' : '+ Thêm ảnh';
+  const urlLabel = t.type === 'videos' ? 'Link YouTube' : 'Link ảnh';
+  const urlPlaceholder = t.type === 'videos' ? 'https://youtube.com/...' : 'https://...';
+
+  let body;
+  if(curFolder === null){
+    body = `
+    <div id="folderListView-${t.id}">
+      <div class="panel-head" style="margin-top:4px;"><div></div>
+        <button class="btn edit-control toggle-folder-form" data-tab-id="${t.id}">+ Tạo folder</button>
+      </div>
+      <div class="form-card folder-create-form" id="folderForm-${t.id}">
+        <div class="form-row full"><div><label>Tên folder</label><input type="text" class="folderNameInput" placeholder="Ví dụ: Dã ngoại Đà Lạt 2023"></div></div>
+        <div class="form-row full"><div><label>Mô tả (không bắt buộc)</label><textarea class="folderDescInput" placeholder="Vài dòng về sự kiện này..."></textarea></div></div>
+        <div class="form-actions">
+          <button class="btn small folder-create-submit" data-tab-id="${t.id}">Tạo</button>
+          <button class="btn secondary small folder-create-cancel" data-tab-id="${t.id}">Hủy</button>
+        </div>
+      </div>
+      <div class="form-card folder-edit-form" id="folderEditForm-${t.id}">
+        <div class="form-row full"><div><label>Tên folder</label><input type="text" class="folderEditNameInput"></div></div>
+        <div class="form-row full"><div><label>Mô tả (không bắt buộc)</label><textarea class="folderEditDescInput"></textarea></div></div>
+        <div class="form-actions">
+          <button class="btn small folder-edit-submit" data-tab-id="${t.id}">Lưu</button>
+          <button class="btn secondary small folder-edit-cancel" data-tab-id="${t.id}">Hủy</button>
+        </div>
+      </div>
+      <div class="gallery-grid folder-grid" id="folderGrid-${t.id}"></div>
+    </div>`;
+  }else{
+    const f = folders.find(x => x.id === curFolder && x.tabId === t.id);
+    body = `
+    <div id="insideFolderView-${t.id}">
+      <div class="folder-heading-row">
+        <div>
+          <button class="btn secondary small folder-back-btn" data-tab-id="${t.id}">← Quay lại folder</button>
+          <h3 class="folder-heading">${escapeHtml(f ? f.name : 'Chưa phân loại')}</h3>
+          ${f ? `<button class="icon-btn edit-control folder-inline-edit-btn" data-tab-id="${t.id}" data-folder-id="${f.id}" title="Sửa tên/mô tả folder">✎</button>` : ''}
+        </div>
+        <button class="btn edit-control toggle-item-form" data-tab-id="${t.id}">${addLabel}</button>
+      </div>
+      ${f && f.desc ? `<p class="folder-desc">${escapeHtml(f.desc)}</p>` : ''}
+
+      <div class="form-card item-add-form" id="itemForm-${t.id}">
+        <div class="form-row">
+          <div><label>Người đăng</label><input type="text" class="itemByInput" placeholder="Tên bạn"></div>
+          <div><label>Chú thích</label><input type="text" class="itemCaptionInput" placeholder="Chú thích cho ${itemLabel}"></div>
+        </div>
+        <div class="form-row full"><div><label>${urlLabel}</label><input type="url" class="itemUrlInput" placeholder="${urlPlaceholder}"></div></div>
+        <div class="form-actions">
+          <button class="btn small item-submit" data-tab-id="${t.id}">Lưu</button>
+          <button class="btn secondary small item-cancel" data-tab-id="${t.id}">Hủy</button>
+        </div>
+      </div>
+
+      <div class="gallery-grid" id="itemGrid-${t.id}"></div>
+    </div>`;
+  }
+
+  return `<section class="panel" data-panel-id="${t.id}" data-tab-type="${t.type}">
+    ${tabLabelBlock(t)}
+    ${body}
+  </section>`;
+}
+
+function folderCard(folder, t, items){
+  const cover = items[0];
+  let coverHtml = `<span class="placeholder-icon">${iconFor(t.type)}</span><span class="placeholder-text">Chưa có ${t.type==='videos'?'video':'ảnh'}</span>`;
+  if(cover){
+    const thumbUrl = t.type === 'videos' ? youtubeThumb(cover.url) : cover.url;
+    if(thumbUrl){
+      const safeMsg = escapeHtml(thumbUrl).replace(/'/g,'&#39;');
+      coverHtml = `<img src="${escapeHtml(thumbUrl)}" alt="" loading="lazy" onerror="this.parentElement.innerHTML='<div style=&quot;font-family:IBM Plex Mono;font-size:9px;color:#9B9480;padding:6px;word-break:break-all;text-align:center;&quot;>Ảnh bìa lỗi:<br>${safeMsg}</div>'">`;
+    }
+  }
+  const removable = folder.id !== UNSORTED_ID;
+  return `
+  <div class="folder-card" data-open-folder="${folder.id}" data-tab-id="${t.id}">
+    <div class="folder-tab"></div>
+    ${removable ? `
+    <button class="card-remove edit-control folder-remove-btn" data-tab-id="${t.id}" data-folder-id="${folder.id}" title="Xóa folder" style="right:6px;">✕</button>
+    <button class="card-remove edit-control folder-edit-btn" data-tab-id="${t.id}" data-folder-id="${folder.id}" title="Sửa folder" style="right:32px; color:var(--ink);">✎</button>` : ''}
+    <div class="folder-cover">${coverHtml}</div>
+    <div class="folder-info">
+      <div class="folder-name">${escapeHtml(folder.name)}</div>
+      <div class="folder-count">${items.length} mục</div>
+      ${folder.desc ? `<div class="folder-card-desc">${escapeHtml(folder.desc)}</div>` : ''}
+    </div>
+  </div>`;
+}
+
+function buildGalleryCardHtml(item, isVideo){
+  const yid = isVideo ? youtubeId(item.url) : null;
+  let inner;
+  if(isVideo && yid){ inner = `<iframe src="https://www.youtube.com/embed/${yid}" allowfullscreen loading="lazy"></iframe>`; }
+  else if(isVideo){ inner = `<div style="font-family:'IBM Plex Mono';font-size:11px;color:#9B9480;padding:10px;text-align:center;">Link video không hợp lệ</div>`; }
+  else{
+    const safeUrlForMsg = escapeHtml(item.url).replace(/'/g,'&#39;');
+    inner = `<img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption||'')}" loading="lazy" onerror="this.parentElement.innerHTML='<div style=&quot;font-family:IBM Plex Mono;font-size:10px;color:#9B9480;padding:8px;word-break:break-all;text-align:left;&quot;>Không tải được ảnh từ link:<br>${safeUrlForMsg}</div>'">`;
+  }
+  return `
+  <div class="polaroid" data-id="${item.id}">
+    <div class="tape"></div>
+    <button class="card-remove edit-control item-edit-btn" data-item-id="${item.id}" title="Sửa" style="right:32px; color:var(--ink);">✎</button>
+    <button class="card-remove edit-control item-remove-btn" data-item-id="${item.id}" title="Xóa">✕</button>
+    <div class="frame">${isVideo ? '<span class="video-badge">VIDEO</span>' : ''}${inner}</div>
+    <div class="caption">${escapeHtml(item.caption || (isVideo?'Video lớp':'Ảnh lớp'))}</div>
+    <div class="meta-line">${escapeHtml(item.by||'Ẩn danh')} · ${fmtDate(item.date)}</div>
+    <div class="item-link"><button class="copy-link-btn" data-copy-url="${escapeHtml(item.url)}" title="Bấm để copy link">📋 ${escapeHtml(item.url)}</button></div>
+  </div>`;
+}
+
+// ---- members-type panel ----
+function membersPanelHtml(t){
+  const list = members.filter(m => m.tabId === t.id);
+  return `<section class="panel" data-panel-id="${t.id}" data-tab-type="members">
+    ${tabLabelBlock(t, `<button class="btn edit-control toggle-member-form" data-tab-id="${t.id}">+ Thêm thành viên</button>`)}
+
+    <div class="form-card member-add-form" id="memberForm-${t.id}">
+      <div class="form-row">
+        <div><label>Họ tên</label><input type="text" class="mNameInput" placeholder="Nguyễn Văn A"></div>
+        <div><label>Vai trò</label><input type="text" class="mRoleInput" placeholder="Lớp trưởng / Thành viên..."></div>
+      </div>
+      <div class="form-row">
+        <div><label>Số điện thoại (không bắt buộc)</label><input type="text" class="mPhoneInput" placeholder="09xx xxx xxx"></div>
+        <div><label>Ghi chú (không bắt buộc)</label><input type="text" class="mNoteInput" placeholder="Biệt danh, sở thích..."></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn small member-submit" data-tab-id="${t.id}">Thêm</button>
+        <button class="btn secondary small member-cancel" data-tab-id="${t.id}">Hủy</button>
+      </div>
+    </div>
+
+    ${list.length ? `
+    <table class="member-table">
+      <thead><tr><th>Họ tên</th><th>Vai trò</th><th>Liên hệ</th><th>Ghi chú</th><th></th></tr></thead>
+      <tbody>
+        ${list.map(m => `
+        <tr class="member-row">
+          <td>${escapeHtml(m.name)}</td>
+          <td>${m.role ? `<span class="role-badge">${escapeHtml(m.role)}</span>` : ''}</td>
+          <td>${escapeHtml(m.phone||'—')}</td>
+          <td>${escapeHtml(m.note||'—')}</td>
+          <td style="white-space:nowrap;">
+            <button class="card-remove edit-control member-edit-btn" style="position:static; opacity:1; color:var(--ink); margin-right:4px;" data-member-id="${m.id}" data-tab-id="${t.id}" title="Sửa">✎</button>
+            <button class="card-remove edit-control member-remove-btn" style="position:static; opacity:1;" data-member-id="${m.id}" title="Xóa">✕</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : `<div class="empty-illustration">Chưa có thành viên nào — bấm "+ Thêm thành viên" để bắt đầu.</div>`}
+  </section>`;
+}
+
+// ---- payment-type panel (Đóng tiền họp lớp) ----
+function fmtMoney(n){
+  const num = Number(n) || 0;
+  return num.toLocaleString('vi-VN') + 'đ';
+}
+function paymentPanelHtml(t){
+  const list = payments.filter(p => p.tabId === t.id);
+  const grandTotal = list.reduce((sum,p)=> sum + (Number(p.amount)||0) + (Number(p.extra)||0), 0);
+  return `<section class="panel" data-panel-id="${t.id}" data-tab-type="payment">
+    ${tabLabelBlock(t, `<button class="btn edit-control toggle-payment-form" data-tab-id="${t.id}">+ Thêm người đóng</button>`)}
+
+    <div class="form-card payment-add-form" id="paymentForm-${t.id}">
+      <div class="form-row">
+        <div><label>Tên</label><input type="text" class="payNameInput" placeholder="Nguyễn Văn A"></div>
+        <div><label>Số tiền</label><input type="text" class="payAmountInput" placeholder="Ví dụ: 200000" inputmode="numeric"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Ủng hộ thêm (không bắt buộc)</label><input type="text" class="payExtraInput" placeholder="Ví dụ: 50000" inputmode="numeric"></div>
+        <div><label>Ghi chú (không bắt buộc)</label><input type="text" class="payNoteInput" placeholder="Ví dụ: đã chuyển khoản"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn small payment-submit" data-tab-id="${t.id}">Lưu</button>
+        <button class="btn secondary small payment-cancel" data-tab-id="${t.id}">Hủy</button>
+      </div>
+    </div>
+
+    <div class="stat-card" style="max-width:320px; margin-bottom:18px;">
+      <div class="num" style="font-size:30px;">${fmtMoney(grandTotal)}</div>
+      <div class="lbl">Tổng số tiền đã đóng</div>
+    </div>
+
+    ${list.length ? `
+    <table class="member-table">
+      <thead><tr><th>STT</th><th>Tên</th><th>Số tiền</th><th>Ủng hộ thêm</th><th>Tổng đóng</th><th>Ghi chú</th><th></th></tr></thead>
+      <tbody>
+        ${list.map((p,idx) => `
+        <tr class="member-row">
+          <td>${idx+1}</td>
+          <td>${escapeHtml(p.name)}</td>
+          <td>${fmtMoney(p.amount)}</td>
+          <td>${fmtMoney(p.extra)}</td>
+          <td style="font-weight:600; color:var(--green);">${fmtMoney((Number(p.amount)||0)+(Number(p.extra)||0))}</td>
+          <td>${escapeHtml(p.note||'—')}</td>
+          <td style="white-space:nowrap;">
+            <button class="card-remove edit-control payment-edit-btn" style="position:static; opacity:1; color:var(--ink); margin-right:4px;" data-payment-id="${p.id}" data-tab-id="${t.id}" title="Sửa">✎</button>
+            <button class="card-remove edit-control payment-remove-btn" style="position:static; opacity:1;" data-payment-id="${p.id}" title="Xóa">✕</button>
+          </td>
+        </tr>`).join('')}
+      </tbody>
+    </table>` : `<div class="empty-illustration">Chưa có ai đóng tiền — bấm "+ Thêm người đóng" để bắt đầu.</div>`}
+  </section>`;
+}
+
+// ---- expense-type panel (Chi phí — ảnh xếp theo thứ tự) ----
+function expenseCard(item, idx, total){
+  return `
+  <div class="polaroid" data-id="${item.id}">
+    <div class="tape"></div>
+    <button class="card-remove edit-control expense-edit-btn" data-item-id="${item.id}" title="Sửa" style="right:32px; color:var(--ink);">✎</button>
+    <button class="card-remove edit-control expense-remove-btn" data-item-id="${item.id}" title="Xóa">✕</button>
+    <div class="frame"><img src="${escapeHtml(item.url)}" alt="${escapeHtml(item.caption||'')}" loading="lazy" onerror="this.parentElement.innerHTML='<div style=&quot;font-family:IBM Plex Mono;font-size:11px;color:#9B9480;padding:10px;&quot;>Không tải được ảnh</div>'"></div>
+    <div class="caption">${escapeHtml(item.caption || 'Chi phí')}</div>
+    ${item.amount ? `<div class="meta-line" style="font-weight:600; color:var(--red);">${fmtMoney(item.amount)}</div>` : ''}
+    <div class="meta-line">${escapeHtml(item.by||'Ẩn danh')} · ${fmtDate(item.date)}</div>
+    <div class="section-controls edit-control" style="justify-content:center; margin-top:8px;">
+      <button data-expense-move="up" data-item-id="${item.id}" ${idx===0?'disabled':''} title="Chuyển lên">↑</button>
+      <button data-expense-move="down" data-item-id="${item.id}" ${idx===total-1?'disabled':''} title="Chuyển xuống">↓</button>
+    </div>
+  </div>`;
+}
+function expensePanelHtml(t){
+  const list = expenseItems.filter(e => e.tabId === t.id);
+  const total = list.reduce((sum,e)=> sum + (Number(e.amount)||0), 0);
+  return `<section class="panel" data-panel-id="${t.id}" data-tab-type="expense">
+    ${tabLabelBlock(t, `<button class="btn edit-control toggle-expense-form" data-tab-id="${t.id}">+ Thêm ảnh</button>`)}
+
+    <div class="form-card expense-add-form" id="expenseForm-${t.id}">
+      <div class="form-row">
+        <div><label>Người đăng</label><input type="text" class="expByInput" placeholder="Tên bạn"></div>
+        <div><label>Chú thích</label><input type="text" class="expCaptionInput" placeholder="Ví dụ: Hóa đơn đặt cọc nhà hàng"></div>
+      </div>
+      <div class="form-row">
+        <div><label>Link ảnh</label><input type="url" class="expUrlInput" placeholder="https://..."></div>
+        <div><label>Số tiền (không bắt buộc)</label><input type="text" class="expAmountInput" placeholder="Ví dụ: 5000000" inputmode="numeric"></div>
+      </div>
+      <div class="form-actions">
+        <button class="btn small expense-submit" data-tab-id="${t.id}">Lưu</button>
+        <button class="btn secondary small expense-cancel" data-tab-id="${t.id}">Hủy</button>
+      </div>
+    </div>
+
+    ${total ? `<div class="stat-card" style="max-width:320px; margin-bottom:18px;"><div class="num" style="font-size:30px;">${fmtMoney(total)}</div><div class="lbl">Tổng chi phí có ghi số tiền</div></div>` : ''}
+
+    <div class="gallery-grid" id="expenseGrid-${t.id}">
+      ${list.length ? list.map((e,idx)=>expenseCard(e,idx,list.length)).join('') : `<div class="empty-illustration">Chưa có ảnh chi phí nào — bấm "+ Thêm ảnh" để bắt đầu.</div>`}
+    </div>
+  </section>`;
+}
+
+
+function noticePanelHtml(t){
+  const list = notices.filter(n => n.tabId === t.id);
+  const sorted = [...list].sort((a,b)=>(b.posted||'').localeCompare(a.posted||''));
+  return `<section class="panel" data-panel-id="${t.id}" data-tab-type="notice">
+    ${tabLabelBlock(t, `<button class="btn edit-control toggle-notice-form" data-tab-id="${t.id}">+ Đăng thông báo</button>`)}
+
+    <div class="form-card notice-add-form" id="noticeForm-${t.id}">
+      <div class="form-row full"><div><label>Tiêu đề</label><input type="text" class="nTitleInput" placeholder="Ví dụ: Họp mặt kỷ niệm 5 năm ra trường"></div></div>
+      <div class="form-row full"><div><label>Nội dung</label><textarea class="nBodyInput" placeholder="Chi tiết buổi họp..."></textarea></div></div>
+      <div class="form-row"><div><label>Ngày</label><input type="date" class="nDateInput"></div><div><label>Giờ</label><input type="time" class="nTimeInput"></div></div>
+      <div class="form-row full"><div><label>Địa điểm</label><input type="text" class="nPlaceInput" placeholder="Ví dụ: Quán ABC, 123 Đường XYZ"></div></div>
+      <div class="form-actions"><button class="btn small notice-submit" data-tab-id="${t.id}">Đăng</button><button class="btn secondary small notice-cancel" data-tab-id="${t.id}">Hủy</button></div>
+    </div>
+
+    <div id="noticeList-${t.id}">
+      ${sorted.length ? sorted.map(noticeCard).join('') : `<div class="empty-illustration">Chưa có thông báo nào — đăng lịch họp lớp đầu tiên nhé!</div>`}
+    </div>
+  </section>`;
+}
+
+// ---- wiring (re-attached after every render) ----
+function wireDynamicPanelEvents(){
+  document.querySelectorAll('.tab-rename-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const tid = btn.dataset.tabId;
+      const titleEl = document.querySelector(`.tab-title[data-tab-id="${tid}"]`);
+      const editing = titleEl.getAttribute('contenteditable')==='true';
+      if(editing){
+        titleEl.setAttribute('contenteditable','false');
+        const tab = customTabs.find(x=>x.id===tid);
+        const val = titleEl.innerText.trim() || tab.label;
+        tab.label = val;
+        saveList('custom-tabs', customTabs).then(renderTabsNavAndPanels).then(()=>{ renderHomeAggregates(); });
+      }else{
+        titleEl.setAttribute('contenteditable','true'); titleEl.focus();
+        document.getSelection().selectAllChildren(titleEl);
+      }
+    });
+  });
+
+  document.querySelectorAll('.tab-dup-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const idx = customTabs.findIndex(x=>x.id===tid);
+      const src = customTabs[idx];
+      const newTab = { id: uid(), type: src.type, label: src.label + ' (bản sao)' };
+      customTabs.splice(idx+1, 0, newTab);
+      await saveList('custom-tabs', customTabs);
+      renderAll();
+      const btnEl = document.querySelector(`.tab[data-tab="${newTab.id}"]`);
+      if(btnEl) btnEl.click();
+      // tự động mở chế độ sửa tên cho tab vừa nhân bản
+      requestAnimationFrame(()=>{
+        const renameBtn = document.querySelector(`.tab-rename-btn[data-tab-id="${newTab.id}"]`);
+        if(renameBtn) renameBtn.click();
+      });
+    });
+  });
+
+  document.querySelectorAll('.tab-move-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const i = customTabs.findIndex(x=>x.id===tid);
+      const j = i + (btn.dataset.dir === 'left' ? -1 : 1);
+      if(j < 0 || j >= customTabs.length) return;
+      [customTabs[i], customTabs[j]] = [customTabs[j], customTabs[i]];
+      await saveList('custom-tabs', customTabs);
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.tab-delete-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      if(customTabs.length <= 1) return;
+      const tid = btn.dataset.tabId;
+      const wasActive = document.querySelector(`.tab[data-tab="${tid}"]`)?.classList.contains('active');
+      customTabs = customTabs.filter(t=>t.id!==tid);
+      gallery = gallery.filter(g=>g.tabId!==tid);
+      folders = folders.filter(f=>f.tabId!==tid);
+      members = members.filter(m=>m.tabId!==tid);
+      notices = notices.filter(n=>n.tabId!==tid);
+      delete currentFolderByTab[tid];
+      await saveList('custom-tabs', customTabs);
+      await saveList('gallery', gallery);
+      await saveList('folders', folders);
+      await saveList('members', members);
+      await saveList('notices', notices);
+      renderAll();
+      if(wasActive){ document.querySelector('.tab[data-tab="home"]').click(); }
+    });
+  });
+
+  // ----- gallery-type panels -----
+  document.querySelectorAll('.toggle-folder-form').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('folderForm-'+btn.dataset.tabId).classList.toggle('open'));
+  });
+  document.querySelectorAll('.folder-create-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('folderForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.folder-create-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('folderForm-'+tid);
+      const name = form.querySelector('.folderNameInput').value.trim();
+      if(!name){ form.querySelector('.folderNameInput').focus(); return; }
+      const desc = form.querySelector('.folderDescInput').value.trim();
+      folders.push({ id: uid(), tabId: tid, name, desc, date: new Date().toISOString().slice(0,10) });
+      await saveList('folders', folders);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-open-folder]').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('.folder-remove-btn') || e.target.closest('.folder-edit-btn')) return;
+      const tid = card.dataset.tabId;
+      currentFolderByTab[tid] = card.dataset.openFolder;
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.folder-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      e.stopPropagation();
+      const fid = btn.dataset.folderId, tid = btn.dataset.tabId;
+      folders = folders.filter(f=>f.id!==fid);
+      gallery.forEach(g=>{ if(g.folderId===fid) g.folderId=null; });
+      await saveList('folders', folders); await saveList('gallery', gallery);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.folder-edit-btn, .folder-inline-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const tid = btn.dataset.tabId, fid = btn.dataset.folderId;
+      const f = folders.find(x=>x.id===fid);
+      if(!f) return;
+      currentFolderByTab[tid] = null;
+      renderAll();
+      requestAnimationFrame(()=>{
+        const editForm = document.getElementById('folderEditForm-'+tid);
+        if(!editForm) return;
+        editForm.querySelector('.folderEditNameInput').value = f.name;
+        editForm.querySelector('.folderEditDescInput').value = f.desc || '';
+        editForm.dataset.editingId = fid;
+        editForm.classList.add('open');
+        editForm.scrollIntoView({behavior:'smooth', block:'center'});
+      });
+    });
+  });
+  document.querySelectorAll('.folder-edit-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('folderEditForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.folder-edit-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('folderEditForm-'+tid);
+      const fid = form.dataset.editingId;
+      const f = folders.find(x=>x.id===fid);
+      if(!f) return;
+      const name = form.querySelector('.folderEditNameInput').value.trim();
+      if(!name) return;
+      f.name = name; f.desc = form.querySelector('.folderEditDescInput').value.trim();
+      await saveList('folders', folders);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.folder-back-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{ currentFolderByTab[btn.dataset.tabId] = null; renderAll(); });
+  });
+  document.querySelectorAll('.toggle-item-form').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const form = document.getElementById('itemForm-'+btn.dataset.tabId);
+      delete form.dataset.editingItemId;
+      form.querySelector('.itemUrlInput').value = '';
+      form.querySelector('.itemCaptionInput').value = '';
+      form.querySelector('.itemByInput').value = '';
+      form.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('.item-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('itemForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.item-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('itemForm-'+tid);
+      const url = form.querySelector('.itemUrlInput').value.trim();
+      if(!url){ form.querySelector('.itemUrlInput').focus(); return; }
+      const caption = form.querySelector('.itemCaptionInput').value.trim();
+      const by = form.querySelector('.itemByInput').value.trim();
+      if(form.dataset.editingItemId){
+        const item = gallery.find(g=>g.id===form.dataset.editingItemId);
+        if(item){ item.url = url; item.caption = caption; item.by = by; }
+      }else{
+        const cur = currentFolderByTab[tid];
+        gallery.push({
+          id: uid(), tabId: tid, url,
+          folderId: (cur && cur!==UNSORTED_ID) ? cur : null,
+          caption, by,
+          date: new Date().toISOString().slice(0,10)
+        });
+      }
+      await saveList('gallery', gallery);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.item-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const item = gallery.find(g=>g.id===btn.dataset.itemId);
+      if(!item) return;
+      const form = document.getElementById('itemForm-'+item.tabId);
+      if(!form) return;
+      form.querySelector('.itemUrlInput').value = item.url;
+      form.querySelector('.itemCaptionInput').value = item.caption || '';
+      form.querySelector('.itemByInput').value = item.by || '';
+      form.dataset.editingItemId = item.id;
+      form.classList.add('open');
+      form.scrollIntoView({ behavior:'smooth', block:'center' });
+    });
+  });
+  document.querySelectorAll('.item-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      gallery = gallery.filter(g=>g.id!==btn.dataset.itemId);
+      await saveList('gallery', gallery);
+      renderAll();
+    });
+  });
+
+  // ----- members panels -----
+  document.querySelectorAll('.toggle-member-form').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const form = document.getElementById('memberForm-'+btn.dataset.tabId);
+      delete form.dataset.editingMemberId;
+      form.querySelector('.mNameInput').value=''; form.querySelector('.mRoleInput').value='';
+      form.querySelector('.mPhoneInput').value=''; form.querySelector('.mNoteInput').value='';
+      form.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('.member-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('memberForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.member-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('memberForm-'+tid);
+      const name = form.querySelector('.mNameInput').value.trim();
+      if(!name){ form.querySelector('.mNameInput').focus(); return; }
+      const role = form.querySelector('.mRoleInput').value.trim();
+      const phone = form.querySelector('.mPhoneInput').value.trim();
+      const note = form.querySelector('.mNoteInput').value.trim();
+      if(form.dataset.editingMemberId){
+        const m = members.find(x=>x.id===form.dataset.editingMemberId);
+        if(m){ m.name=name; m.role=role; m.phone=phone; m.note=note; }
+      }else{
+        members.push({ id: uid(), tabId: tid, name, role, phone, note });
+      }
+      await saveList('members', members);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.member-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const m = members.find(x=>x.id===btn.dataset.memberId);
+      if(!m) return;
+      const form = document.getElementById('memberForm-'+btn.dataset.tabId);
+      form.querySelector('.mNameInput').value = m.name;
+      form.querySelector('.mRoleInput').value = m.role || '';
+      form.querySelector('.mPhoneInput').value = m.phone || '';
+      form.querySelector('.mNoteInput').value = m.note || '';
+      form.dataset.editingMemberId = m.id;
+      form.classList.add('open');
+      form.scrollIntoView({ behavior:'smooth', block:'center' });
+    });
+  });
+  document.querySelectorAll('.member-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      members = members.filter(m=>m.id!==btn.dataset.memberId);
+      await saveList('members', members);
+      renderAll();
+    });
+  });
+
+  // ----- notice panels -----
+  document.querySelectorAll('.toggle-notice-form').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const form = document.getElementById('noticeForm-'+btn.dataset.tabId);
+      delete form.dataset.editingNoticeId;
+      form.querySelector('.nTitleInput').value=''; form.querySelector('.nBodyInput').value='';
+      form.querySelector('.nDateInput').value=''; form.querySelector('.nTimeInput').value='';
+      form.querySelector('.nPlaceInput').value='';
+      form.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('.notice-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('noticeForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.notice-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('noticeForm-'+tid);
+      const title = form.querySelector('.nTitleInput').value.trim();
+      if(!title){ form.querySelector('.nTitleInput').focus(); return; }
+      const body = form.querySelector('.nBodyInput').value.trim();
+      const date = form.querySelector('.nDateInput').value;
+      const time = form.querySelector('.nTimeInput').value;
+      const place = form.querySelector('.nPlaceInput').value.trim();
+      if(form.dataset.editingNoticeId){
+        const n = notices.find(x=>x.id===form.dataset.editingNoticeId);
+        if(n){ n.title=title; n.body=body; n.date=date; n.time=time; n.place=place; }
+      }else{
+        notices.push({ id: uid(), tabId: tid, title, body, date, time, place, posted: new Date().toISOString().slice(0,10), sections: [] });
+      }
+      await saveList('notices', notices);
+      renderAll();
+    });
+  });
+
+  // ----- payment panels -----
+  document.querySelectorAll('.toggle-payment-form').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const form = document.getElementById('paymentForm-'+btn.dataset.tabId);
+      delete form.dataset.editingId;
+      form.querySelector('.payNameInput').value=''; form.querySelector('.payAmountInput').value='';
+      form.querySelector('.payExtraInput').value=''; form.querySelector('.payNoteInput').value='';
+      form.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('.payment-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('paymentForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.payment-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('paymentForm-'+tid);
+      const name = form.querySelector('.payNameInput').value.trim();
+      if(!name){ form.querySelector('.payNameInput').focus(); return; }
+      const amount = form.querySelector('.payAmountInput').value.replace(/[^\d]/g,'');
+      const extra = form.querySelector('.payExtraInput').value.replace(/[^\d]/g,'');
+      const note = form.querySelector('.payNoteInput').value.trim();
+      if(form.dataset.editingId){
+        const p = payments.find(x=>x.id===form.dataset.editingId);
+        if(p){ p.name=name; p.amount=amount; p.extra=extra; p.note=note; }
+      }else{
+        payments.push({ id: uid(), tabId: tid, name, amount, extra, note });
+      }
+      await saveList('payments', payments);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.payment-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      payments = payments.filter(p=>p.id!==btn.dataset.paymentId);
+      await saveList('payments', payments);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.payment-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const tid = btn.dataset.tabId, pid = btn.dataset.paymentId;
+      const p = payments.find(x=>x.id===pid);
+      if(!p) return;
+      const form = document.getElementById('paymentForm-'+tid);
+      form.querySelector('.payNameInput').value = p.name;
+      form.querySelector('.payAmountInput').value = p.amount || '';
+      form.querySelector('.payExtraInput').value = p.extra || '';
+      form.querySelector('.payNoteInput').value = p.note || '';
+      form.dataset.editingId = pid;
+      form.classList.add('open');
+      form.scrollIntoView({behavior:'smooth', block:'center'});
+    });
+  });
+
+  // ----- expense panels -----
+  document.querySelectorAll('.toggle-expense-form').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const form = document.getElementById('expenseForm-'+btn.dataset.tabId);
+      delete form.dataset.editingItemId;
+      form.querySelector('.expUrlInput').value=''; form.querySelector('.expCaptionInput').value='';
+      form.querySelector('.expByInput').value=''; form.querySelector('.expAmountInput').value='';
+      form.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('.expense-cancel').forEach(btn=>{
+    btn.addEventListener('click', ()=> document.getElementById('expenseForm-'+btn.dataset.tabId).classList.remove('open'));
+  });
+  document.querySelectorAll('.expense-submit').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const tid = btn.dataset.tabId;
+      const form = document.getElementById('expenseForm-'+tid);
+      const url = form.querySelector('.expUrlInput').value.trim();
+      if(!url){ form.querySelector('.expUrlInput').focus(); return; }
+      const caption = form.querySelector('.expCaptionInput').value.trim();
+      const by = form.querySelector('.expByInput').value.trim();
+      const amount = form.querySelector('.expAmountInput').value.replace(/[^\d]/g,'');
+      if(form.dataset.editingItemId){
+        const item = expenseItems.find(e=>e.id===form.dataset.editingItemId);
+        if(item){ item.url=url; item.caption=caption; item.by=by; item.amount=amount; }
+      }else{
+        expenseItems.push({ id: uid(), tabId: tid, url, caption, by, amount, date: new Date().toISOString().slice(0,10) });
+      }
+      await saveList('expense-items', expenseItems);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('.expense-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const item = expenseItems.find(e=>e.id===btn.dataset.itemId);
+      if(!item) return;
+      const form = document.getElementById('expenseForm-'+item.tabId);
+      if(!form) return;
+      form.querySelector('.expUrlInput').value = item.url;
+      form.querySelector('.expCaptionInput').value = item.caption || '';
+      form.querySelector('.expByInput').value = item.by || '';
+      form.querySelector('.expAmountInput').value = item.amount || '';
+      form.dataset.editingItemId = item.id;
+      form.classList.add('open');
+      form.scrollIntoView({ behavior:'smooth', block:'center' });
+    });
+  });
+  document.querySelectorAll('.expense-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      expenseItems = expenseItems.filter(e=>e.id!==btn.dataset.itemId);
+      await saveList('expense-items', expenseItems);
+      renderAll();
+    });
+  });
+  document.querySelectorAll('[data-expense-move]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      const id = btn.dataset.itemId;
+      const item = expenseItems.find(e=>e.id===id);
+      if(!item) return;
+      const sameTab = expenseItems.filter(e=>e.tabId===item.tabId);
+      const i = sameTab.indexOf(item);
+      const j = i + (btn.dataset.expenseMove==='up' ? -1 : 1);
+      if(j<0 || j>=sameTab.length) return;
+      const globalI = expenseItems.indexOf(sameTab[i]);
+      const globalJ = expenseItems.indexOf(sameTab[j]);
+      [expenseItems[globalI], expenseItems[globalJ]] = [expenseItems[globalJ], expenseItems[globalI]];
+      await saveList('expense-items', expenseItems);
+      renderAll();
+    });
+  });
+
+  wireNoticeCardControls();
+}
+
+// ================= NOTICES (ordered program sections) =================
+function isNew(dateStr){ if(!dateStr) return false; const days=(Date.now()-new Date(dateStr).getTime())/86400000; return days>=0 && days<=7; }
+
+function sectionItem(n, s){
+  return `
+  <li class="section-item" data-notice="${n.id}" data-section="${s.id}">
+    <div class="section-item-head">
+      <span class="section-time">${s.time ? escapeHtml(s.time) : '--:--'}</span>
+      <span class="section-item-title">${escapeHtml(s.title)}</span>
+      <span class="section-controls edit-control">
+        <button data-edit-section title="Sửa mục">✎</button>
+        <button data-remove-section title="Xóa mục">✕</button>
+      </span>
+    </div>
+    ${s.note ? `<div class="section-item-content">${escapeHtml(s.note)}</div>` : ''}
+  </li>`;
+}
+function noticeCard(n){
+  const sections = (n.sections || []).slice().sort((a,b)=> (a.time||'99:99').localeCompare(b.time||'99:99'));
+  return `
+  <div class="notice-card" data-id="${n.id}">
+    ${isNew(n.posted) ? '<div class="stamp">MỚI</div>' : ''}
+    <button class="card-remove edit-control notice-edit-btn" data-notice-id="${n.id}" title="Sửa" style="opacity:1; position:absolute; top:14px; right:40px; color:var(--ink);">✎</button>
+    <button class="card-remove edit-control" data-remove-notice="${n.id}" title="Xóa" style="opacity:1; position:absolute; top:14px; right:14px;">✕</button>
+    <div class="notice-top"><h3 class="notice-title">${escapeHtml(n.title)}</h3></div>
+    <div class="notice-body">${escapeHtml(n.body)}</div>
+    <div class="notice-details">
+      ${n.date ? `<span>📅 ${fmtDate(n.date)}${n.time? ' · '+n.time : ''}</span>` : ''}
+      ${n.place ? `<span>📍 ${escapeHtml(n.place)}</span>` : ''}
+    </div>
+    <div class="sections-block">
+      <div class="sections-block-head">
+        <span class="sections-block-title">🕐 Chương trình chi tiết</span>
+        <button class="btn small edit-control" data-add-section="${n.id}">+ Thêm mục theo giờ</button>
+      </div>
+      <div class="form-card section-add-form" id="sectionForm-${n.id}">
+        <div class="form-row">
+          <div><label>Giờ</label><input type="time" class="secTimeInput"></div>
+          <div><label>Nội dung</label><input type="text" class="secTitleInput" placeholder="Ví dụ: Đón khách &amp; ghi danh"></div>
+        </div>
+        <div class="form-row full"><div><label>Ghi chú (không bắt buộc)</label><textarea class="secContentInput" placeholder="Ví dụ: tại sảnh chính, cần mặc đồng phục"></textarea></div></div>
+        <div class="form-actions">
+          <button class="btn small" data-save-section="${n.id}">Lưu</button>
+          <button class="btn small secondary" data-cancel-section="${n.id}">Hủy</button>
+        </div>
+      </div>
+      ${sections.length ? `<ol class="section-list">${sections.map(s=>sectionItem(n,s)).join('')}</ol>` : `<div class="empty-note">Chưa có mục chương trình nào.</div>`}
+    </div>
+  </div>`;
+}
+function wireNoticeCardControls(){
+  document.querySelectorAll('[data-remove-notice]').forEach(b=>{
+    b.addEventListener('click', async (e)=>{
+      notices = notices.filter(n=>n.id!==e.target.dataset.removeNotice);
+      await saveList('notices', notices); renderAll();
+    });
+  });
+  document.querySelectorAll('.notice-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const n = notices.find(x=>x.id===btn.dataset.noticeId);
+      if(!n) return;
+      const tab = customTabs.find(t=>t.id===n.tabId);
+      if(tab) switchTab(tab.id);
+      const openAndFill = ()=>{
+        const form = document.getElementById('noticeForm-'+n.tabId);
+        if(!form) return;
+        form.querySelector('.nTitleInput').value = n.title;
+        form.querySelector('.nBodyInput').value = n.body || '';
+        form.querySelector('.nDateInput').value = n.date || '';
+        form.querySelector('.nTimeInput').value = n.time || '';
+        form.querySelector('.nPlaceInput').value = n.place || '';
+        form.dataset.editingNoticeId = n.id;
+        form.classList.add('open');
+        form.scrollIntoView({ behavior:'smooth', block:'center' });
+      };
+      if(document.getElementById('noticeForm-'+n.tabId)) openAndFill();
+      else requestAnimationFrame(openAndFill);
+    });
+  });
+  document.querySelectorAll('[data-add-section]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const nid=b.dataset.addSection; const form=document.getElementById('sectionForm-'+nid);
+      delete form.dataset.editingSection;
+      form.querySelector('.secTimeInput').value=''; form.querySelector('.secTitleInput').value=''; form.querySelector('.secContentInput').value='';
+      form.classList.toggle('open');
+    });
+  });
+  document.querySelectorAll('[data-cancel-section]').forEach(b=>{
+    b.addEventListener('click', ()=> document.getElementById('sectionForm-'+b.dataset.cancelSection).classList.remove('open'));
+  });
+  document.querySelectorAll('[data-save-section]').forEach(b=>{
+    b.addEventListener('click', async ()=>{
+      const nid=b.dataset.saveSection; const form=document.getElementById('sectionForm-'+nid);
+      const title=form.querySelector('.secTitleInput').value.trim();
+      if(!title){ form.querySelector('.secTitleInput').focus(); return; }
+      const time=form.querySelector('.secTimeInput').value;
+      const note=form.querySelector('.secContentInput').value.trim();
+      const notice=notices.find(n=>n.id===nid); if(!notice) return;
+      if(!notice.sections) notice.sections=[];
+      if(form.dataset.editingSection){
+        const s=notice.sections.find(x=>x.id===form.dataset.editingSection);
+        if(s){ s.title=title; s.time=time; s.note=note; }
+      }else{ notice.sections.push({ id:uid(), title, time, note }); }
+      await saveList('notices', notices); renderAll();
+    });
+  });
+  document.querySelectorAll('[data-edit-section]').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      const li=b.closest('.section-item'); const nid=li.dataset.notice, sid=li.dataset.section;
+      const notice=notices.find(n=>n.id===nid); const s=notice && notice.sections.find(x=>x.id===sid);
+      if(!s) return;
+      const form=document.getElementById('sectionForm-'+nid);
+      form.querySelector('.secTimeInput').value=s.time||''; form.querySelector('.secTitleInput').value=s.title; form.querySelector('.secContentInput').value=s.note||'';
+      form.dataset.editingSection=sid; form.classList.add('open');
+      form.scrollIntoView({behavior:'smooth', block:'center'});
+    });
+  });
+  document.querySelectorAll('[data-remove-section]').forEach(b=>{
+    b.addEventListener('click', async ()=>{
+      const li=b.closest('.section-item'); const nid=li.dataset.notice, sid=li.dataset.section;
+      const notice=notices.find(n=>n.id===nid); if(!notice) return;
+      notice.sections=(notice.sections||[]).filter(x=>x.id!==sid);
+      await saveList('notices', notices); renderAll();
+    });
+  });
+}
+
+// ================= aggregate stats + home preview + tab overview =================
+function renderHomeAggregates(){
+  const photoTabs = customTabs.filter(t=>t.type==='photos').map(t=>t.id);
+  const videoTabs = customTabs.filter(t=>t.type==='videos').map(t=>t.id);
+  const memberTabs = customTabs.filter(t=>t.type==='members').map(t=>t.id);
+  document.getElementById('statPhotos').textContent = gallery.filter(g=>photoTabs.includes(g.tabId)).length;
+  document.getElementById('statVideos').textContent = gallery.filter(g=>videoTabs.includes(g.tabId)).length;
+  document.getElementById('statMembers').textContent = members.filter(m=>memberTabs.includes(m.tabId)).length;
+  document.getElementById('statNotices').textContent = notices.length;
+
+  const home = document.getElementById('homeGallery');
+  const recent = [...gallery].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,3);
+  home.innerHTML = recent.length ? recent.map(item=>{
+    const tab = customTabs.find(t=>t.id===item.tabId);
+    return buildGalleryCardHtml(item, tab && tab.type==='videos');
+  }).join('') : '';
+  home.querySelectorAll('.item-remove-btn').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      gallery = gallery.filter(g=>g.id!==btn.dataset.itemId);
+      await saveList('gallery', gallery);
+      renderAll();
+    });
+  });
+  home.querySelectorAll('.item-edit-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const item = gallery.find(g=>g.id===btn.dataset.itemId);
+      if(!item) return;
+      const tab = customTabs.find(t=>t.id===item.tabId);
+      if(!tab) return;
+      switchTab(tab.id);
+      currentFolderByTab[tab.id] = item.folderId || UNSORTED_ID;
+      renderAll();
+      requestAnimationFrame(()=>{
+        const form = document.getElementById('itemForm-'+item.tabId);
+        if(!form) return;
+        form.querySelector('.itemUrlInput').value = item.url;
+        form.querySelector('.itemCaptionInput').value = item.caption || '';
+        form.querySelector('.itemByInput').value = item.by || '';
+        form.dataset.editingItemId = item.id;
+        form.classList.add('open');
+        form.scrollIntoView({ behavior:'smooth', block:'center' });
+      });
+    });
+  });
+
+  const homeNotices = document.getElementById('homeNotices');
+  const recentNotices = [...notices].sort((a,b)=>(b.posted||'').localeCompare(a.posted||'')).slice(0,2);
+  homeNotices.innerHTML = recentNotices.length ? recentNotices.map(noticeCard).join('') : `<div class="empty-note">Chưa có thông báo nào.</div>`;
+
+  const overview = document.getElementById('homeTabOverview');
+  overview.innerHTML = customTabs.map(t=>{
+    const count = t.type==='members' ? members.filter(m=>m.tabId===t.id).length
+                : t.type==='notice' ? notices.filter(n=>n.tabId===t.id).length
+                : t.type==='payment' ? payments.filter(p=>p.tabId===t.id).length
+                : t.type==='expense' ? expenseItems.filter(e=>e.tabId===t.id).length
+                : gallery.filter(g=>g.tabId===t.id).length;
+    const unit = t.type==='members' ? 'thành viên' : t.type==='notice' ? 'thông báo'
+               : t.type==='payment' ? 'người đã đóng' : t.type==='expense' ? 'ảnh'
+               : (t.type==='videos'?'video':'ảnh');
+    return `<div class="tab-overview-card" data-jump-tab="${t.id}">
+      <div class="tab-overview-icon">${iconFor(t.type)}</div>
+      <div><div class="tab-overview-name">${escapeHtml(t.label)}</div><div class="tab-overview-count">${count} ${unit}</div></div>
+    </div>`;
+  }).join('');
+  overview.querySelectorAll('[data-jump-tab]').forEach(card=>{
+    card.addEventListener('click', ()=>{
+      const btn = document.querySelector(`.tab[data-tab="${card.dataset.jumpTab}"]`);
+      if(btn) btn.click();
+    });
+  });
+
+  wireNoticeCardControls();
+}
+
+function renderAll(){
+  renderTabsNavAndPanels();
+  customTabs.filter(t=>t.type!=='members' && t.type!=='notice').forEach(t=>{
+    const grid = document.getElementById('itemGrid-'+t.id);
+    if(grid){
+      const cur = currentFolderByTab[t.id];
+      if(cur !== undefined && cur !== null){
+        const items = gallery.filter(g => g.tabId===t.id && (cur===UNSORTED_ID ? !g.folderId : g.folderId===cur));
+        grid.innerHTML = items.length
+          ? [...items].sort((a,b)=>b.date.localeCompare(a.date)).map(i=>buildGalleryCardHtml(i, t.type==='videos')).join('')
+          : `<div class="empty-illustration">Folder này chưa có ${t.type==='videos'?'video':'ảnh'} nào.</div>`;
+        grid.querySelectorAll('.item-remove-btn').forEach(btn=>{
+          btn.addEventListener('click', async ()=>{
+            gallery = gallery.filter(g=>g.id!==btn.dataset.itemId);
+            await saveList('gallery', gallery);
+            renderAll();
+          });
+        });
+        grid.querySelectorAll('.item-edit-btn').forEach(btn=>{
+          btn.addEventListener('click', ()=>{
+            const item = gallery.find(g=>g.id===btn.dataset.itemId);
+            if(!item) return;
+            const form = document.getElementById('itemForm-'+item.tabId);
+            if(!form) return;
+            form.querySelector('.itemUrlInput').value = item.url;
+            form.querySelector('.itemCaptionInput').value = item.caption || '';
+            form.querySelector('.itemByInput').value = item.by || '';
+            form.dataset.editingItemId = item.id;
+            form.classList.add('open');
+            form.scrollIntoView({ behavior:'smooth', block:'center' });
+          });
+        });
+      }
+    }
+    const fgrid = document.getElementById('folderGrid-'+t.id);
+    if(fgrid){
+      const tFolders = folders.filter(f=>f.tabId===t.id);
+      const items = gallery.filter(g=>g.tabId===t.id);
+      const cards = tFolders.map(f => folderCard(f, t, items.filter(i=>i.folderId===f.id)));
+      const unsorted = items.filter(i=>!i.folderId);
+      if(unsorted.length) cards.push(folderCard({id:UNSORTED_ID, name:'Chưa phân loại'}, t, unsorted));
+      fgrid.innerHTML = cards.length ? cards.join('') : `<div class="empty-illustration">Chưa có folder nào — hãy tạo folder đầu tiên!</div>`;
+      fgrid.querySelectorAll('[data-open-folder]').forEach(card=>{
+        card.addEventListener('click', (e)=>{
+          if(e.target.closest('.folder-remove-btn') || e.target.closest('.folder-edit-btn')) return;
+          currentFolderByTab[card.dataset.tabId] = card.dataset.openFolder;
+          renderAll();
+        });
+      });
+      fgrid.querySelectorAll('.folder-remove-btn').forEach(btn=>{
+        btn.addEventListener('click', async (e)=>{
+          e.stopPropagation();
+          const fid=btn.dataset.folderId;
+          folders = folders.filter(f=>f.id!==fid);
+          gallery.forEach(g=>{ if(g.folderId===fid) g.folderId=null; });
+          await saveList('folders', folders); await saveList('gallery', gallery);
+          renderAll();
+        });
+      });
+      fgrid.querySelectorAll('.folder-edit-btn').forEach(btn=>{
+        btn.addEventListener('click', (e)=>{
+          e.stopPropagation();
+          const tid=btn.dataset.tabId, fid=btn.dataset.folderId;
+          const f = folders.find(x=>x.id===fid);
+          if(!f) return;
+          currentFolderByTab[tid] = null;
+          renderAll();
+          requestAnimationFrame(()=>{
+            const editForm = document.getElementById('folderEditForm-'+tid);
+            if(!editForm) return;
+            editForm.querySelector('.folderEditNameInput').value = f.name;
+            editForm.querySelector('.folderEditDescInput').value = f.desc || '';
+            editForm.dataset.editingId = fid;
+            editForm.classList.add('open');
+            editForm.scrollIntoView({behavior:'smooth', block:'center'});
+          });
+        });
+      });
+    }
+  });
+renderHomeAggregates();
+
+  // Gắn lại sự kiện cho các nút trong thẻ thông báo
+  wireNoticeCardControls();
+}
+
+// ================= init =================
+async function init(){
+  await remoteLoadAll();
+  if(STORAGE_NOT_CONFIGURED){
+    document.getElementById('setupBanner').classList.add('show');
+  }
+
+  adminPin = await loadPin();
+  applyLockState();
+
+  homeLabel = await loadHomeLabel();
+  document.getElementById('titleHome').textContent = homeLabel;
+  document.getElementById('tabTextHome').textContent = homeLabel;
+
+  splashConfig = await loadSplash();
+  refreshSplashStatusNote();
+  if(splashConfig.enabled && splashConfig.url){ showSplash(); }
+
+  const info = await loadInfo();
+  if(info){
+    if(info.name) classNameEl.innerText = info.name;
+    if(info.tagline) taglineEl.innerText = info.tagline;
+  }
+
+  customTabs = await loadList('custom-tabs');
+  if(customTabs.length === 0){
+    customTabs = defaultCustomTabs();
+    await saveList('custom-tabs', customTabs);
+  }
+  customTabs.forEach(t => { if(!(t.id in currentFolderByTab)) currentFolderByTab[t.id] = null; });
+
+  gallery = await loadList('gallery');
+  folders = await loadList('folders');
+  members = await loadList('members');
+  notices = await loadList('notices');
+  let sectionsMigrated = false;
+  notices.forEach(n=>{
+    (n.sections||[]).forEach(s=>{
+      if(s.time === undefined || s.note === undefined){
+        if(s.content !== undefined && s.note === undefined){ s.note = s.content; delete s.content; }
+        if(s.time === undefined) s.time = '';
+        sectionsMigrated = true;
+      }
+    });
+  });
+  if(sectionsMigrated) await saveList('notices', notices);
+  payments = await loadList('payments');
+  expenseItems = await loadList('expense-items');
+
+  // ---- khôi phục dữ liệu "mồ côi": không có tabId, hoặc tabId trỏ tới một tab đã bị xóa/không còn tồn tại ----
+  function ensureTabOfType(type, label){
+    let tab = customTabs.find(t => t.type === type);
+    if(!tab){ tab = { id: uid(), type, label }; customTabs.push(tab); tabsChanged = true; }
+    return tab;
+  }
+  let tabsChanged = false, dataChanged = false;
+  let tabIds = new Set(customTabs.map(t=>t.id));
+
+  // site đã tồn tại từ trước khi có mục "Đóng tiền họp lớp" / "Chi phí" — tự thêm 2 tab này nếu chưa có
+  if(!customTabs.some(t=>t.type==='payment')){ ensureTabOfType('payment', 'Đóng tiền họp lớp'); }
+  if(!customTabs.some(t=>t.type==='expense')){ ensureTabOfType('expense', 'Chi phí'); }
+  tabIds = new Set(customTabs.map(t=>t.id));
+
+  notices.forEach(n=>{
+    if(!n.tabId || !tabIds.has(n.tabId)){
+      const target = ensureTabOfType('notice', 'Họp lớp');
+      tabIds = new Set(customTabs.map(t=>t.id));
+      n.tabId = target.id; dataChanged = true;
+    }
+  });
+  gallery.forEach(g=>{
+    if(!g.tabId || !tabIds.has(g.tabId)){
+      const isVid = g.type === 'video' || !!youtubeId(g.url);
+      const target = ensureTabOfType(isVid ? 'videos' : 'photos', isVid ? 'Video' : 'Ảnh');
+      tabIds = new Set(customTabs.map(t=>t.id));
+      g.tabId = target.id; dataChanged = true;
+    }
+  });
+  folders.forEach(f=>{
+    if(!f.tabId || !tabIds.has(f.tabId)){
+      const isVid = f.type === 'video';
+      const target = ensureTabOfType(isVid ? 'videos' : 'photos', isVid ? 'Video' : 'Ảnh');
+      tabIds = new Set(customTabs.map(t=>t.id));
+      f.tabId = target.id; dataChanged = true;
+    }
+  });
+  members.forEach(m=>{
+    if(!m.tabId || !tabIds.has(m.tabId)){
+      const target = ensureTabOfType('members', 'Danh sách lớp');
+      tabIds = new Set(customTabs.map(t=>t.id));
+      m.tabId = target.id; dataChanged = true;
+    }
+  });
+  payments.forEach(p=>{
+    if(!p.tabId || !tabIds.has(p.tabId)){
+      const target = ensureTabOfType('payment', 'Đóng tiền họp lớp');
+      tabIds = new Set(customTabs.map(t=>t.id));
+      p.tabId = target.id; dataChanged = true;
+    }
+  });
+  expenseItems.forEach(e=>{
+    if(!e.tabId || !tabIds.has(e.tabId)){
+      const target = ensureTabOfType('expense', 'Chi phí');
+      tabIds = new Set(customTabs.map(t=>t.id));
+      e.tabId = target.id; dataChanged = true;
+    }
+  });
+
+  if(tabsChanged) await saveList('custom-tabs', customTabs);
+  if(dataChanged){
+    await saveList('notices', notices);
+    await saveList('gallery', gallery);
+    await saveList('folders', folders);
+    await saveList('members', members);
+    await saveList('payments', payments);
+    await saveList('expense-items', expenseItems);
+  }
+  customTabs.forEach(t => { if(!(t.id in currentFolderByTab)) currentFolderByTab[t.id] = null; });
+
+  if(notices.length === 0){
+    const noticeTab = customTabs.find(t=>t.type==='notice');
+    notices = [{
+      id: uid(), tabId: noticeTab ? noticeTab.id : 'notice',
+      title: 'Họp lớp 20 năm - 15/8/2026',
+      body: 'Kỷ niệm 20 năm ngày ra trường — mong cả lớp mình sắp xếp về tham dự đông đủ!',
+      date: '2026-08-15', time: '15:00', place: '',
+      posted: new Date().toISOString().slice(0,10),
+      sections: [
+        { id: uid(), time: '15:00', title: 'Đón khách & Ghi danh', note: '' },
+        { id: uid(), time: '15:30', title: 'Khai mạc - Phát biểu chào mừng', note: '' },
+        { id: uid(), time: '16:00', title: 'Ôn lại kỷ niệm - Chiếu video, chia sẻ', note: '' },
+        { id: uid(), time: '17:00', title: 'Văn nghệ - Tiết mục của lớp', note: '' },
+        { id: uid(), time: '18:00', title: 'Tiệc tối - Giao lưu', note: '' },
+        { id: uid(), time: '20:00', title: 'Chụp ảnh lưu niệm & Bế mạc', note: '' }
+      ]
+    }];
+    await saveList('notices', notices);
+  }
+
+  renderAll();
+
+  document.getElementById('pageLoading').classList.add('hide');
+  document.getElementById('notebookRoot').classList.add('ready');
+}
+// ---------- đếm ngược đến giờ họp lớp ----------
+const COUNTDOWN_TARGET = new Date('2026-08-15T08:00:00');
+function updateCountdown(){
+  const el = document.getElementById('countdownWidget');
+  if(!el) return;
+  const diff = COUNTDOWN_TARGET - new Date();
+  if(diff <= 0){ el.innerHTML = '🎉 Đã đến giờ họp lớp!'; return; }
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  el.innerHTML = `⏳ còn <strong>${d}</strong>ng <strong>${String(h).padStart(2,'0')}</strong>:<strong>${String(m).padStart(2,'0')}</strong>:<strong>${String(s).padStart(2,'0')}</strong>`;
+}
+updateCountdown();
+setInterval(updateCountdown, 1000);
+
+init();
+
+// ---------- phát hiện đang mở trong Zalo, hỗ trợ thoát ra trình duyệt ngoài ----------
+(function(){
+  const ua = navigator.userAgent || '';
+  const isZalo = /Zalo/i.test(ua) || /zbrowser/i.test(ua);
+  if(!isZalo) return;
+  const banner = document.getElementById('zaloEscapeBanner');
+  banner.classList.add('show');
+  document.getElementById('zaloEscapeBtn').addEventListener('click', ()=>{
+    const freshUrl = window.location.href.split('?')[0].split('#')[0] + '?v=' + Date.now();
+    const isAndroid = /Android/i.test(ua);
+    if(isAndroid){
+      const bare = freshUrl.replace(/^https?:\/\//,'');
+      window.location.href = 'intent://' + bare + '#Intent;scheme=https;package=com.android.chrome;end';
+      setTimeout(()=>{ window.location.href = freshUrl; }, 800);
+    }else{
+      alert('Trên iPhone: bấm vào biểu tượng "•••" hoặc "aA" ở thanh địa chỉ phía trên/dưới màn hình, chọn "Mở trong Safari" để xem đúng bản mới nhất.');
+      window.location.href = freshUrl;
+    }
+  });
+})();
+</script>
+</body>
+</html>
